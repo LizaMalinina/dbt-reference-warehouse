@@ -26,10 +26,10 @@ version you install: the 1.12 README says the adapter bundles its own driver.
 DuckDB-only. Run the steps yourself:
 
 1. Land `data/raw/*.csv` as text columns in a `raw` schema (pipeline or
-   `COPY INTO`). For the Type 2 history, land each file in
-   `data/raw/company_states/` in date order into `raw.company_states`,
-   replacing the table each time, and run `dbt snapshot --target fabric` after
-   each one.
+   `COPY INTO`), and add two columns to every row: `_loaded_at` (the load
+   time) and `_source_file` (the file name). For the Type 2 history, append
+   each file in `data/raw/company_states/` in date order to
+   `raw.company_states` and run `dbt snapshot --target fabric` after each one.
 2. `dbt deps`
 3. `dbt build --target fabric --exclude resource_type:snapshot package:dbt_project_evaluator dbt_project_evaluator_exceptions`
 

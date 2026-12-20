@@ -18,11 +18,16 @@ pip install -r requirements.txt
 python run.py build
 ```
 
-`python run.py build` installs the dbt packages, loads `data/raw` into
-`warehouse.duckdb`, replays eight company deliveries through the snapshot and
-runs every seed, model and test, then runs the incremental fact a second time.
-It takes about one minute; the main run ends with `PASS=216 WARN=1 ERROR=0`. The one warning is intended, see
+`python run.py build` installs the dbt packages, lands `data/raw` in
+`warehouse.duckdb`, replays eight company deliveries through the snapshot,
+checks source freshness and runs every seed, model and test, then runs the
+incremental fact a second time. It takes about one minute; the main run ends
+with `PASS=PENDING WARN=1 ERROR=0`. The one warning is intended, see
 [Known limits](#known-limits).
+
+A second `python run.py build` takes about half the time: deliveries that
+were landed before are skipped, and the snapshot is not run for them. Add
+`--fresh` to delete the database and start over.
 
 Other commands:
 
@@ -130,9 +135,11 @@ data/raw/*.csv ──load──> raw.*  (text columns, publisher's Estonian name
 
 ### The Type 2 dimension
 
-The source table `raw.company_states` holds the current state of each company
-and is replaced on every delivery. `dbt snapshot` compares each delivery with
-the previous one and writes a new version when name, legal form, status,
+The landing table `raw.company_states` keeps every delivery: rows are appended
+with the time they were landed (`_loaded_at`) and the file they came from
+(`_source_file`), and are never changed. The snapshot reads the latest delivery.
+Run after each one, it compares that delivery with what it recorded before and
+writes a new version when name, legal form, status,
 municipality, county or size category changed (in this extract only the last
 four ever do, see Known limits). `int_company_versions` turns the snapshot into
 dimension rows with a half-open interval (`valid_from` inclusive, `valid_to`
@@ -341,9 +348,13 @@ Register under CC BY 4.0, see [Data](#data).
   rows through `dbt build --full-refresh`.
 - **As-of counts.** A company's first version is valid from 1900-01-01, so a
   count of companies as of a date must also filter on `first_registered_on`.
-- **The landing zone keeps no history.** `raw.company_states` is replaced per
-  delivery and has no load timestamp; the snapshot is the only history, and
-  `run.py build` rebuilds it from the delivery files every time.
+- **Freshness is checked but never old here.** Every landed row has a load
+  time and `dbt source freshness` runs in the build, with a warning after seven
+  days. The files are landed by the build itself, so the check always passes;
+  it becomes meaningful when a schedule lands the data.
+- **A delivery that arrives out of date order is not handled.** The snapshot
+  reads the delivery with the latest as-of date, so an older file landed later
+  is kept in the landing table and ignored by the snapshot.
 - **EU membership** in `dim_destination` is as of 2026 and not time-dependent.
 - **Fabric target is untested** (#5); only `dbt parse` has been run against
   the adapter. See [docs/fabric-target.md](docs/fabric-target.md).

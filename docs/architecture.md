@@ -9,7 +9,7 @@ without touching the models.
 
 | Medallion layer | Here | What it holds | Rule |
 |---|---|---|---|
-| Bronze | schema `raw`, loaded from `data/raw` | data as delivered: text columns, the publisher's column names | never transformed; `company_states` is replaced on every delivery |
+| Bronze | schema `raw`, loaded from `data/raw` | data as delivered: text columns, the publisher's column names | never transformed; `company_states` keeps every delivery, appended with load time and file name, the other tables are replaced |
 | Silver | `snapshots`, `staging`, `intermediate` | history kept by the snapshot; typed and renamed columns; business rules, point-in-time joins and de-duplication | staging does not join or filter; all logic is in intermediate |
 | Gold | `marts` | the star schema: facts and conformed dimensions with enforced contracts | no logic beyond selecting columns; every key tested |
 
@@ -53,7 +53,6 @@ Known leaks, stated rather than hidden:
 - `run.py` only knows the DuckDB landing adapter.
 - The contract type of `is_current` is chosen by `target.type` inside the YAML,
   and three unit tests expect a literal MD5 value.
-- Bronze keeps no history: `raw.company_states` is replaced per delivery and
-  carries no load timestamp or file name, so the snapshot in silver is the only
-  history. A production landing zone would append deliveries with load
-  metadata and give the snapshot a view of the latest one.
+- The loader is a dbt macro for DuckDB that stands in for platform tooling.
+  It is outside the dbt DAG, so nothing in the project depends on how the
+  landing zone is filled, but it is also not tested like a model.
