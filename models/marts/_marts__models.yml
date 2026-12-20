@@ -15,6 +15,13 @@ models:
     config:
       contract:
         enforced: true
+      meta:
+        primary_key: company_key
+    data_tests:
+      # the natural key of a version; registry_code alone repeats across versions
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [registry_code, valid_from]
     columns:
       - name: company_key
         description: Surrogate key of the version, a hash of registry code and valid_from.
@@ -117,6 +124,8 @@ models:
     config:
       contract:
         enforced: true
+      meta:
+        primary_key: date_key
     columns:
       - name: date_key
         description: Key of the day as an integer in yyyymmdd form.
@@ -176,6 +185,13 @@ models:
     config:
       contract:
         enforced: true
+      meta:
+        primary_key: activity_key
+    data_tests:
+      # the natural key; a code can exist in both classification versions
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [classification_version, activity_code]
     columns:
       - name: activity_key
         description: Surrogate key, a hash of classification version and activity code.
@@ -208,11 +224,23 @@ models:
         data_type: varchar(2)
         data_tests:
           - not_null
+          - relationships:
+              arguments:
+                to: ref('seed_nace_divisions')
+                field: division_code
+              config:
+                where: "activity_code <> 'N/A'"
       - name: section_code
         description: Section letter of the division within its classification version.
         data_type: varchar(1)
         data_tests:
           - not_null
+          - relationships:
+              arguments:
+                to: ref('seed_nace_divisions')
+                field: section_code
+              config:
+                where: "activity_code <> 'N/A'"
       - name: section_name
         description: English name of the section.
         data_type: varchar(200)
@@ -227,6 +255,8 @@ models:
     config:
       contract:
         enforced: true
+      meta:
+        primary_key: destination_key
     columns:
       - name: destination_key
         description: Surrogate key, a hash of the destination code.
@@ -272,6 +302,8 @@ models:
     config:
       contract:
         enforced: true
+      meta:
+        primary_key: report_profile_key
     columns:
       - name: report_profile_key
         description: Surrogate key, a hash of the three attributes.
@@ -316,6 +348,8 @@ models:
     config:
       contract:
         enforced: true
+      meta:
+        primary_key: report_id
     columns:
       - name: report_id
         description: Identifier of the annual report in the register (degenerate dimension and primary key).
@@ -394,6 +428,8 @@ models:
     config:
       contract:
         enforced: true
+      meta:
+        primary_key: revenue_by_activity_key
     columns:
       - name: revenue_by_activity_key
         description: Surrogate primary key, a hash of report, classification version and activity code.
@@ -469,6 +505,8 @@ models:
     config:
       contract:
         enforced: true
+      meta:
+        primary_key: revenue_by_destination_key
     columns:
       - name: revenue_by_destination_key
         description: Surrogate primary key, a hash of report and destination code.

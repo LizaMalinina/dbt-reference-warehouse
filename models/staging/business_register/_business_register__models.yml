@@ -145,6 +145,7 @@ models:
           - not_null
           # warn, not error: an unmapped name still loads, under the unknown destination
           - relationships:
+              name: warn_destination_name_is_missing_from_the_destination_list
               arguments:
                 to: ref('seed_sales_destinations')
                 field: destination_name_et
