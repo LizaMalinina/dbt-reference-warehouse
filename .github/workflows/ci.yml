@@ -27,9 +27,17 @@ jobs:
       - name: Install
         run: pip install -r requirements.txt
 
+      # The hooks a contributor runs before each commit, on all files: file
+      # hygiene, sqlfluff and the custom standards checks. Running them first
+      # also proves that they work on a fresh clone, before `dbt deps`.
+      - name: Pre-commit hooks
+        run: pre-commit run --all-files --show-diff-on-failure
+
       # Lint, dbt-project-evaluator and the custom standards checks.
-      # Any breach fails the job.
+      # Any breach fails the job. Runs even when a hook failed, so that a pull
+      # request shows all problems at once.
       - name: Standards
+        if: ${{ !cancelled() }}
         run: python run.py check
 
       # Load the extract, replay the snapshot, build every model and run every

@@ -1,6 +1,7 @@
 # Install once with `pre-commit install`. The local hooks use the active
-# virtual environment (pip install -r requirements.txt) and need `dbt deps`
-# to have been run, which `python run.py build` does.
+# virtual environment (pip install -r requirements.txt). The first local hook
+# installs the dbt packages if they are missing, so the other two also work
+# on a fresh clone.
 # data/raw holds the extract exactly as fetched; hooks must not rewrite it.
 exclude: ^data/raw/
 
@@ -17,6 +18,14 @@ repos:
 
   - repo: local
     hooks:
+      # Must stay before the two hooks below: both need dbt to parse the project.
+      - id: dbt-packages
+        name: dbt packages (installed if missing)
+        entry: python run.py deps
+        language: system
+        pass_filenames: false
+        files: ^(models|snapshots|seeds|tests|macros)/|^dbt_project\.yml$
+
       - id: sqlfluff-lint
         name: sqlfluff lint (dbt templater)
         entry: python -m sqlfluff lint
