@@ -1,0 +1,37 @@
+{
+  "source_page": "https://avaandmed.ariregister.rik.ee/en/downloading-open-data",
+  "licence": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/legalcode)",
+  "download_date": "2026-12-20",
+  "source_files": {
+    "general_data": "https://avaandmed.ariregister.rik.ee/sites/default/files/avaandmed/ettevotja_rekvisiidid__yldandmed.json.zip",
+    "annual_reports": "https://avaandmed.ariregister.rik.ee/sites/default/files/1.aruannete_yldandmed_kuni_30112026_0.zip",
+    "revenue_by_activity": "https://avaandmed.ariregister.rik.ee/sites/default/files/2.EMTAK_myygitulu_kuni_30112026_0.zip",
+    "revenue_by_country": "https://avaandmed.ariregister.rik.ee/sites/default/files/3.myygitulu_geograafiline_kuni_30112026_0.zip"
+  },
+  "sample_rule": "registry code % 120 == 7, legal form in ['AS', 'OÜ', 'TÜ', 'TÜH', 'UÜ']",
+  "as_of_dates": [
+    "2019-12-31",
+    "2020-12-31",
+    "2021-12-31",
+    "2022-12-31",
+    "2023-12-31",
+    "2024-12-31",
+    "2025-12-31",
+    "2026-12-20"
+  ],
+  "row_counts": {
+    "annual_reports": 10344,
+    "report_revenue_by_activity": 10610,
+    "report_revenue_by_country": 5742,
+    "emtak_activities": 2121,
+    "company_states_2019-12-31": 1294,
+    "company_states_2020-12-31": 1413,
+    "company_states_2021-12-31": 1560,
+    "company_states_2022-12-31": 1688,
+    "company_states_2023-12-31": 1828,
+    "company_states_2024-12-31": 2002,
+    "company_states_2025-12-31": 2180,
+    "company_states_2026-12-20": 2374
+  },
+  "activity_codes_without_name": []
+}
