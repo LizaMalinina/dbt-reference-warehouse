@@ -1,0 +1,87 @@
+version: 2
+
+models:
+  - name: int_company_versions
+    description: >
+      Company versions from the snapshot with English labels, closed validity
+      intervals and a surrogate key. One row per company and version. A
+      version is valid from valid_from (inclusive) to valid_to (exclusive).
+    columns:
+      - name: company_key
+        description: Surrogate key of the version, a hash of registry code and valid_from.
+        data_tests:
+          - not_null
+          - unique
+      - name: registry_code
+        description: Registry code of the company.
+        data_tests:
+          - not_null
+      - name: valid_from
+        description: First day the version is valid; 1900-01-01 for a company's first version.
+        data_tests:
+          - not_null
+      - name: valid_to
+        description: Day the version stops being valid; 9999-12-31 for the current version.
+        data_tests:
+          - not_null
+
+  - name: int_annual_reports
+    description: >
+      Annual reports with the key of the company version valid on the last day
+      of the fiscal period, date keys, report profile attributes and measures
+      derived from the report dates. One row per report.
+    columns:
+      - name: report_id
+        description: Identifier of the annual report.
+        data_tests:
+          - not_null
+          - unique
+      - name: company_key
+        description: Key of the company version valid on the last day of the fiscal period.
+        data_tests:
+          - not_null
+
+  - name: int_report_revenue_by_activity
+    description: >
+      Revenue by activity with the keys of the report it belongs to. One row
+      per report and activity.
+    columns:
+      - name: revenue_by_activity_key
+        description: Surrogate key, a hash of report, classification version and activity code.
+        data_tests:
+          - not_null
+          - unique
+
+  - name: int_report_revenue_by_destination
+    description: >
+      Revenue by destination, mapped to the destination list and summed. One
+      row per report and destination.
+    columns:
+      - name: revenue_by_destination_key
+        description: Surrogate key, a hash of report and destination code.
+        data_tests:
+          - not_null
+          - unique
+
+unit_tests:
+  - name: report_joins_company_version_valid_at_period_end
+    description: >
+      A report must pick the company version that was valid on the last day of
+      its fiscal period, not the current one. valid_from is inclusive and
+      valid_to exclusive.
+    model: int_annual_reports
+    given:
+      - input: ref('stg_business_register__annual_reports')
+        rows:
+          - {report_id: 1, registry_code: "100", fiscal_year: 2020, period_started_on: "2020-01-01", period_ended_on: "2020-12-31", submitted_on: "2021-06-30", is_consolidated: false, is_audited: false}
+          - {report_id: 2, registry_code: "100", fiscal_year: 2021, period_started_on: "2021-01-01", period_ended_on: "2021-12-31", submitted_on: "2022-06-30", is_consolidated: false, is_audited: true}
+      - input: ref('int_company_versions')
+        rows:
+          - {company_key: "first", registry_code: "100", valid_from: "1900-01-01", valid_to: "2021-12-31"}
+          - {company_key: "second", registry_code: "100", valid_from: "2021-12-31", valid_to: "9999-12-31"}
+      - input: ref('seed_size_categories')
+        rows: []
+    expect:
+      rows:
+        - {report_id: 1, company_key: "first", fiscal_period_days: 366, days_to_submit: 181, audit_status: "Not audited"}
+        - {report_id: 2, company_key: "second", fiscal_period_days: 365, days_to_submit: 181, audit_status: "Audited"}
