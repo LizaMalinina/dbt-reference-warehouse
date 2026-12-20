@@ -21,7 +21,7 @@ python run.py build
 `python run.py build` installs the dbt packages, loads `data/raw` into
 `warehouse.duckdb`, replays eight company deliveries through the snapshot and
 runs every seed, model and test, then runs the incremental fact a second time.
-It takes about one minute; the main run ends with `PASS=201 WARN=1 ERROR=0`. The one warning is intended, see
+It takes about one minute; the main run ends with `PASS=216 WARN=1 ERROR=0`. The one warning is intended, see
 [Known limits](#known-limits).
 
 Other commands:
@@ -120,6 +120,7 @@ data/raw/*.csv ──load──> raw.*  (text columns, publisher's Estonian name
    models/staging/        stg_business_register__*        rename and type only
                           │
    models/intermediate/   int_company_versions            labels, validity intervals, surrogate key
+                          int_activities, int_destinations  surrogate key and unknown member
                           int_annual_reports              point-in-time join to the company version
                           int_report_revenue_by_*         keys, de-duplication
                           int_date_spine
@@ -145,11 +146,15 @@ companies have more than one version.
 ### Missing dimension members and incremental loading
 
 Every dimension except `dim_date` and the junk dimension has an "unknown" row
-with the key from `macros/unknown_member_key.sql`. The intermediate models use
-left joins and fall back to that key, so a report whose company, activity code
-or destination is missing is kept and visible instead of being dropped by an
-inner join. In this extract no fact row uses it; the unit test on
-`int_annual_reports` covers the case.
+with the key from `macros/unknown_member_key.sql`. Each of these dimensions
+gets its surrogate key and its unknown row from one intermediate model
+(`int_company_versions`, `int_activities`, `int_destinations`); the mart only
+selects, and the models that feed the facts join to the same intermediate
+model, so a key formula exists in one place. They use left joins and fall back
+to the unknown key, so a report whose company, activity code or destination is
+missing is kept and visible instead of being dropped by an inner join. In this
+extract no fact row uses it; unit tests on `int_annual_reports` and the two
+`int_report_revenue_by_*` models cover the case.
 
 `fct_annual_reports` is built incrementally. A run loads every report that is
 not in the table yet, whenever it was filed, and reloads reports that were
@@ -278,7 +283,7 @@ The full list is in [docs/standards.md](docs/standards.md). In short:
 | SQL style, including no `::` casts | sqlfluff (`.sqlfluff`) |
 | Every mart column traces to source columns; the data dictionary is current | `scripts/column_lineage.py --check` |
 | The ODCS contract is valid against the standard's schema and current | `scripts/odcs_contract.py --check` |
-| Completeness, conformance, reconciliation, business rules | singular tests in `tests/singular/`, two unit tests |
+| Completeness, conformance, reconciliation, business rules | singular tests in `tests/singular/`, four unit tests |
 
 Where they run:
 
