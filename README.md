@@ -209,6 +209,7 @@ Register under CC BY 4.0, see [Data](#data).
 
 ## Other documents
 
+- [docs/architecture.md](docs/architecture.md): the layers as a medallion architecture and as ports and adapters.
 - [docs/adr/0001-platform-choice.md](docs/adr/0001-platform-choice.md): choosing between Fabric, Snowflake, Databricks and PostgreSQL.
 - [docs/fabric-target.md](docs/fabric-target.md): the untested Microsoft Fabric Warehouse target and what is expected to differ.
 

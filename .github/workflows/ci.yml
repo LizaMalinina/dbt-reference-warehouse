@@ -41,3 +41,14 @@ jobs:
 
       - name: Generate docs
         run: python run.py docs
+
+      # The documentation site of this build, downloadable from the run page.
+      - name: Upload docs site
+        uses: actions/upload-artifact@v7
+        with:
+          name: dbt-docs
+          path: |
+            target/index.html
+            target/catalog.json
+            target/manifest.json
+          retention-days: 14
