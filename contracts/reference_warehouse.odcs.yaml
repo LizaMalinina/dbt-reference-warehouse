@@ -1233,17 +1233,14 @@ schema:
     required: true
     transformSourceObjects:
     - business_register.emtak_activities
-    - business_register.report_revenue_by_activity
-    transformDescription: Derived from business_register.emtak_activities.emtak, business_register.report_revenue_by_activity.emtak,
-      business_register.report_revenue_by_activity.emtak_version.
+    transformDescription: Derived from business_register.emtak_activities.emtak, business_register.emtak_activities.emtak_version.
     customProperties:
     - property: lineageKind
       value: derived
     - property: sourceColumns
       value:
       - business_register.emtak_activities.emtak
-      - business_register.report_revenue_by_activity.emtak
-      - business_register.report_revenue_by_activity.emtak_version
+      - business_register.emtak_activities.emtak_version
     relationships:
     - type: foreignKey
       to: dim_activity.activity_key

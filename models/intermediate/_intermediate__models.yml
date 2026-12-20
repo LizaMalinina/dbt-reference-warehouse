@@ -41,27 +41,83 @@ models:
         data_tests:
           - not_null
 
+  - name: int_activities
+    description: >
+      Activity codes with their division and section, the surrogate key of the
+      activity dimension and its unknown member. One row per classification
+      version and activity code, plus the unknown activity (N/A). The only
+      place the activity key is computed.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [classification_version, activity_code]
+    columns:
+      - name: activity_key
+        description: Surrogate key, a hash of classification version and activity code.
+        data_tests:
+          - not_null
+          - unique
+      - name: classification_version
+        description: Classification version the code belongs to; N/A for the unknown activity.
+        data_tests:
+          - not_null
+      - name: activity_code
+        description: Activity code as published; N/A for the unknown activity.
+        data_tests:
+          - not_null
+
+  - name: int_destinations
+    description: >
+      Sales destinations with the surrogate key of the destination dimension
+      and its unknown member. One row per destination code, plus the unknown
+      destination (N/A). The only place the destination key is computed.
+    columns:
+      - name: destination_key
+        description: Surrogate key, a hash of the destination code.
+        data_tests:
+          - not_null
+          - unique
+      - name: destination_code
+        description: >
+          ISO 3166-1 alpha-2 country code, EU-OTHER / NON-EU-OTHER for a
+          remainder group, or N/A for the unknown destination.
+        data_tests:
+          - not_null
+          - unique
+
   - name: int_report_revenue_by_activity
     description: >
-      Revenue by activity with the keys of the report it belongs to. One row
-      per report and activity.
+      Revenue by activity with the keys of the report it belongs to and the
+      activity key from int_activities. One row per report and activity. A
+      code that is missing from the classification points to the unknown
+      activity.
     columns:
       - name: revenue_by_activity_key
         description: Surrogate key, a hash of report, classification version and activity code.
         data_tests:
           - not_null
           - unique
+      - name: activity_key
+        description: Key of the activity in int_activities, or of the unknown activity.
+        data_tests:
+          - not_null
 
   - name: int_report_revenue_by_destination
     description: >
       Revenue by destination, mapped to the destination list and summed. One
-      row per report and destination.
+      row per report and destination. The destination key comes from
+      int_destinations; a name that is missing from the destination list
+      points to the unknown destination.
     columns:
       - name: revenue_by_destination_key
         description: Surrogate key, a hash of report and destination code.
         data_tests:
           - not_null
           - unique
+      - name: destination_key
+        description: Key of the destination in int_destinations, or of the unknown destination.
+        data_tests:
+          - not_null
 
   - name: int_date_spine
     description: >
@@ -128,3 +184,57 @@ unit_tests:
         - {report_id: 2, company_key: "second", fiscal_period_days: 365, days_to_submit: 181, audit_status: "Audited"}
         # registry code 999 has no company version: the report is kept under the unknown company (md5 of 'unknown')
         - {report_id: 3, company_key: "ad921d60486366258809553a3db49a4a", fiscal_period_days: 365, days_to_submit: 181, audit_status: "Not audited"}
+
+  - name: revenue_line_with_unlisted_activity_points_to_the_unknown_activity
+    description: >
+      A revenue line takes its activity key from int_activities. A line whose
+      code is not in the classification is kept and points to the unknown
+      activity.
+    model: int_report_revenue_by_activity
+    given:
+      - input: ref('stg_business_register__report_revenue_by_activity')
+        rows:
+          - {report_id: 1, classification_version: "EMTAK 2008", activity_code: "62011", is_main_activity: true, revenue_eur: 100}
+          - {report_id: 1, classification_version: "EMTAK 2008", activity_code: "99999", is_main_activity: false, revenue_eur: 7}
+      - input: ref('int_annual_reports')
+        rows:
+          - {report_id: 1, company_key: "company", period_end_date_key: 20211231}
+      - input: ref('int_activities')
+        rows:
+          - {activity_key: "programming", classification_version: "EMTAK 2008", activity_code: "62011"}
+          - {activity_key: "ad921d60486366258809553a3db49a4a", classification_version: "N/A", activity_code: "N/A"}
+    expect:
+      rows:
+        - {report_id: 1, activity_key: "programming", activity_role: "Main activity", revenue_eur: 100}
+        # code 99999 is not in the classification: the line is kept under the unknown activity (md5 of 'unknown')
+        - {report_id: 1, activity_key: "ad921d60486366258809553a3db49a4a", activity_role: "Secondary activity", revenue_eur: 7}
+
+  - name: revenue_by_destination_is_summed_and_keeps_unlisted_names
+    description: >
+      A destination that is repeated within a report, or spelled in two ways,
+      becomes one row with the summed revenue. A name that is missing from the
+      destination list is kept and points to the unknown destination.
+    model: int_report_revenue_by_destination
+    given:
+      - input: ref('stg_business_register__report_revenue_by_country')
+        rows:
+          - {report_id: 1, destination_name_et: "Soome", revenue_eur: 100}
+          - {report_id: 1, destination_name_et: "Soome", revenue_eur: 50}
+          - {report_id: 1, destination_name_et: "Soome Vabariik", revenue_eur: 25}
+          - {report_id: 1, destination_name_et: "Atlantis", revenue_eur: 7}
+      - input: ref('seed_sales_destinations')
+        rows:
+          - {destination_name_et: "Soome", destination_code: "FI"}
+          - {destination_name_et: "Soome Vabariik", destination_code: "FI"}
+      - input: ref('int_destinations')
+        rows:
+          - {destination_key: "finland", destination_code: "FI"}
+          - {destination_key: "ad921d60486366258809553a3db49a4a", destination_code: "N/A"}
+      - input: ref('int_annual_reports')
+        rows:
+          - {report_id: 1, company_key: "company", period_end_date_key: 20211231}
+    expect:
+      rows:
+        - {report_id: 1, destination_key: "finland", company_key: "company", revenue_eur: 175}
+        # Atlantis is not in the destination list: its revenue is kept under the unknown destination (md5 of 'unknown')
+        - {report_id: 1, destination_key: "ad921d60486366258809553a3db49a4a", company_key: "company", revenue_eur: 7}
