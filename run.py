@@ -4,7 +4,7 @@
                            replay the company deliveries through the snapshot,
                            then run every model, seed and test
     python run.py check    lint the SQL, run dbt-project-evaluator and the
-                           custom standards checks
+                           custom standards checks (does not need a build)
     python run.py docs     generate the dbt documentation site
 
 Each command exits non-zero on the first failure, so it can be used in CI.
@@ -83,14 +83,16 @@ def build() -> None:
 
 
 def run_step(title: str, command: list[str]) -> bool:
-    print(f"\n== {title}\n$ {' '.join(command)}", flush=True)
+    print(f"\n== {title}", flush=True)
     return subprocess.run(command, cwd=ROOT, check=False).returncode == 0
 
 
 def check() -> None:
-    if not DATABASE.exists():
-        sys.exit("warehouse.duckdb not found: run `python run.py build` first")
     python = sys.executable
+    dbt_cli = [python, "-c", "from dbt.cli.main import cli; cli()"]
+    location = ["--project-dir", str(ROOT), "--profiles-dir", str(ROOT)]
+    if not (ROOT / "dbt_packages").exists():
+        dbt("deps")
     results = {
         "sqlfluff lint": run_step(
             "SQL lint (sqlfluff)",
@@ -98,19 +100,7 @@ def check() -> None:
         ),
         "dbt-project-evaluator": run_step(
             "Project structure (dbt-project-evaluator)",
-            [
-                python,
-                "-m",
-                "dbt.cli.main",
-                "build",
-                "--select",
-                EVALUATOR,
-                EXCEPTIONS_SEED,
-                "--project-dir",
-                str(ROOT),
-                "--profiles-dir",
-                str(ROOT),
-            ],
+            [*dbt_cli, "build", "--select", EVALUATOR, EXCEPTIONS_SEED, *location],
         ),
         "custom standards": run_step(
             "Naming, layering and documentation rules (scripts/check_standards.py)",
