@@ -48,6 +48,14 @@ The checker also works on other projects: `--manifest path/to/manifest.json`
 checks any dbt project's manifest, and `--rules N,L01,L02` limits the check to
 some rules or rule groups.
 
+### Column lineage (`scripts/column_lineage.py --check`)
+
+| Id | Rule |
+|---|---|
+| T01 | Every mart column can be traced, through the compiled SQL of all models in between, to source or seed columns, or is a constant or generated value. A mart whose columns cannot be read at all fails too. |
+| T02 | `docs/data-dictionary.md` equals what the script generates from the current SQL and descriptions. |
+| T03 | `contracts/reference_warehouse.odcs.yaml` is valid against the ODCS 3.2.0 JSON schema and equals what `scripts/odcs_contract.py` generates today. |
+
 ### dbt-project-evaluator
 
 The package's own rules run as dbt tests with severity `error`. The ones this

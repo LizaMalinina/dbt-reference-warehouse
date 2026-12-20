@@ -28,7 +28,8 @@ Other commands:
 
 | Command | What it does |
 |---|---|
-| `python run.py check` | sqlfluff, dbt-project-evaluator, the custom standards checks and the checker's own tests |
+| `python run.py check` | sqlfluff, dbt-project-evaluator, the custom standards checks, their own tests, and the column lineage check |
+| `python run.py lineage` | compiles the models and rewrites `target/column_lineage.json`, `docs/data-dictionary.md` and the ODCS contract in `contracts/` |
 | `python run.py docs` | generates the dbt docs site in `target/` (`dbt docs serve` to browse) |
 | `pre-commit install` | runs lint and standards checks before each commit |
 
@@ -157,6 +158,86 @@ watermark, because a report can arrive with an earlier date than one already
 loaded. `run.py build` runs the model twice so that the incremental branch is
 exercised; the second run adds no rows.
 
+## Column lineage and data dictionary
+
+`scripts/column_lineage.py` traces every column back to the source and seed
+columns it is computed from. It parses the compiled SQL of each model, follows
+the column through CTEs, joins and unions to the relations the model selects
+from, and repeats that for every model in dependency order. It queries no
+database and infers nothing from names. A column it cannot trace is reported as
+unresolved. It is written in Python and uses the `sqlglot` SQL parser.
+
+Each column gets a kind: copied, renamed, derived, constant (a literal; the
+value is shown), generated (computed without reading any column's value, such
+as the days of the date dimension or `count(*)`) or unresolved. A literal that
+reaches a column unchanged through a union, such as the row of the unknown
+member, is listed next to the source columns. A literal inside a computation
+(a `case` or `coalesce`) is part of that computation and is not listed.
+
+```
+python scripts/column_lineage.py --upstream fct_annual_reports.days_to_submit
+fct_annual_reports.days_to_submit: derived
+  directly from int_annual_reports.days_to_submit
+  source column  business_register.annual_reports.esitatud_kpv
+  source column  business_register.annual_reports.period_end
+
+python scripts/column_lineage.py --impact business_register.annual_reports.esitatud_kpv
+6 column(s) are computed from business_register.annual_reports.esitatud_kpv:
+  fct_annual_reports.days_to_submit
+  fct_annual_reports.submitted_date_key
+  ...
+Columns that use it only to join or filter rows are not lineage and are not listed.
+```
+
+`--impact` also lists, separately, columns of models that could not be traced
+and may depend on the column.
+
+The lineage is written in three forms:
+
+| Output | For |
+|---|---|
+| `target/column_lineage.json` | tools: every model and column with its kind, direct parents, source columns and constants |
+| [docs/data-dictionary.md](docs/data-dictionary.md) | people: every mart column with its type, description and what it is made from |
+| [contracts/reference_warehouse.odcs.yaml](contracts/reference_warehouse.odcs.yaml) | consumers and catalogues: a data contract in the Open Data Contract Standard |
+
+`python run.py check` fails when the dictionary or the contract is out of date
+or when a mart column cannot be traced, so neither can drift from the SQL.
+
+### Data contract (ODCS)
+
+`scripts/odcs_contract.py` writes one contract for the marts in the
+[Open Data Contract Standard](https://github.com/bitol-io/open-data-contract-standard),
+version 3.2.0, and validates it against the JSON schema of the standard (a copy
+is in `scripts/odcs/`). Everything in it is taken from the project:
+
+| In the contract | Taken from |
+|---|---|
+| tables, columns, types, descriptions, grain | the dbt model contracts and descriptions |
+| `primaryKey`, `required`, `unique` | `unique` and `not_null` tests |
+| `quality` rules | `not_null`, `unique` and `accepted_values` tests with severity error |
+| `relationships` | `relationships` tests between marts |
+| `transformSourceObjects`, `transformDescription`, and the custom properties `lineageKind`, `sourceColumns`, `constantValues` | the column lineage |
+
+Not in the contract, because the project does not state them: owners, service
+levels, servers and prices. Singular tests are not translated into rules.
+
+What it does not do: columns that only decide which rows are joined or kept
+(join keys, filters) are not part of a column's lineage, and the columns a
+snapshot adds are traced from its configuration, not from SQL.
+
+It never reports a guess as a fact. If a model's SQL cannot be analysed, its
+columns are marked unresolved and the note lists the relations the model
+selects from, as places to verify by hand; they are not listed as sources.
+Also unresolved rather than guessed: two output columns with one name, a
+column read only from the model's own table, and a column the parent does not
+have. The scripts refuse to run on a manifest in which some models have no
+compiled SQL. The output is deterministic: the same manifest always gives the
+same files.
+
+Tested on DuckDB only. Adapter names are mapped to SQL dialects for SQL Server,
+Synapse and Fabric, but no manifest from those platforms, or from Snowflake,
+has been run through it.
+
 ## Data
 
 | | |
@@ -195,6 +276,8 @@ The full list is in [docs/standards.md](docs/standards.md). In short:
 | Dependencies point one way; nothing reads a mart | `scripts/check_standards.py` (L04) |
 | `unique` + `not_null` on primary keys, `relationships` on fact foreign keys, all at severity error | `scripts/check_standards.py` (K01, K02), dbt-project-evaluator |
 | SQL style, including no `::` casts | sqlfluff (`.sqlfluff`) |
+| Every mart column traces to source columns; the data dictionary is current | `scripts/column_lineage.py --check` |
+| The ODCS contract is valid against the standard's schema and current | `scripts/odcs_contract.py --check` |
 | Completeness, conformance, reconciliation, business rules | singular tests in `tests/singular/`, two unit tests |
 
 Where they run:

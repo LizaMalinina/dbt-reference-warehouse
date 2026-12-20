@@ -5,6 +5,9 @@
                            then run every model, seed and test
     python run.py check    lint the SQL, run dbt-project-evaluator and the
                            custom standards checks (does not need a build)
+    python run.py lineage  compile the models and write column lineage, the
+                           data dictionary (docs/data-dictionary.md) and the
+                           ODCS data contract (contracts/)
     python run.py docs     generate the dbt documentation site
 
 Each command exits non-zero on the first failure, so it can be used in CI.
@@ -112,8 +115,22 @@ def check() -> None:
             [python, "scripts/check_standards.py"],
         ),
         "checker self-tests": run_step(
-            "Tests of the standards checker itself (pytest)",
+            "Tests of the standards checker, the lineage script and the contract generator (pytest)",
             [python, "-m", "pytest", "-q", "scripts"],
+        ),
+        # Every mart column must trace to source columns, and the committed data
+        # dictionary and ODCS contract must match what the project says today.
+        "column lineage": run_step(
+            "Compile the models (dbt compile)",
+            [*dbt_cli, "compile", "--quiet", "--exclude", EVALUATOR, EXCEPTIONS_SEED, *location],
+        )
+        and run_step(
+            "Column lineage and data dictionary (scripts/column_lineage.py --check)",
+            [python, "scripts/column_lineage.py", "--check"],
+        )
+        and run_step(
+            "ODCS data contract (scripts/odcs_contract.py --check)",
+            [python, "scripts/odcs_contract.py", "--check"],
         ),
     }
     print("\n== Summary")
@@ -121,6 +138,13 @@ def check() -> None:
         print(f"  {'PASS' if passed else 'FAIL'}  {name}")
     if not all(results.values()):
         sys.exit(1)
+
+
+def lineage() -> None:
+    dbt("compile", "--quiet", "--exclude", EVALUATOR, EXCEPTIONS_SEED)
+    for script in ("scripts/column_lineage.py", "scripts/odcs_contract.py"):
+        if subprocess.run([sys.executable, script], cwd=ROOT, check=False).returncode != 0:
+            sys.exit(f"FAILED: {script}")
 
 
 def docs() -> None:
@@ -131,10 +155,10 @@ def docs() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    parser.add_argument("command", choices=["build", "check", "docs"])
+    parser.add_argument("command", choices=["build", "check", "lineage", "docs"])
     command = parser.parse_args().command
     os.chdir(ROOT)  # relative paths in the profile and the loader resolve from the repository
-    {"build": build, "check": check, "docs": docs}[command]()
+    {"build": build, "check": check, "lineage": lineage, "docs": docs}[command]()
 
 
 if __name__ == "__main__":
