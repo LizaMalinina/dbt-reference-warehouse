@@ -1,0 +1,11 @@
+version: 2
+
+data_tests:
+  - name: assert_company_versions_are_contiguous
+    description: Each company has exactly one version valid at any point in time and exactly one current version.
+  - name: assert_fiscal_period_is_plausible
+    description: No report is filed before its period ends and no fiscal period is longer than 18 months.
+  - name: assert_revenue_by_activity_reconciles_to_source
+    description: Revenue and line count per report are equal in the staged source and in fct_revenue_by_activity.
+  - name: warn_destination_revenue_differs_from_activity_revenue
+    description: Warns when a report's revenue by destination and by activity differ by more than one euro.
