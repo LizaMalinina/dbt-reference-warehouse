@@ -15,6 +15,13 @@ names: a column that cannot be traced is reported as unresolved.
 What "lineage" means here: the columns a value is computed from. Columns that
 only decide which rows are joined or kept (join keys, filters) are not part of
 a column's lineage.
+
+Three levels are kept apart. Certain: the SQL says which columns a value is
+made from. Possible: the SQL could not be analysed, but the model's
+dependencies are known, so the relations it selects from are listed as
+candidates to verify by hand. Unknown: nothing can be said. A candidate is
+never reported as a source. The output is deterministic: the same manifest
+always gives the same files.
 """
 
 from __future__ import annotations
@@ -199,8 +206,13 @@ class Project:
             self.direct[uid][column] = {"kind": "derived" if parents else "constant", "from": sorted(parents), "note": "added by the snapshot"}
 
     def _unresolved(self, uid: str, columns: list[str], reason: str) -> None:
+        """Nothing certain can be said about the model's columns. What it selects from is still known."""
+        candidates = sorted(short(parent) for parent in self._parents(uid))
+        note = reason
+        if candidates:
+            note += f"; made from columns of {', '.join(candidates)}, which ones is not known: verify manually"
         self.columns[uid] = columns
-        self.direct[uid] = {c: {"kind": "unresolved", "from": [], "note": reason} for c in columns}
+        self.direct[uid] = {c: {"kind": "unresolved", "from": [], "possible_relations": candidates, "note": note} for c in columns}
 
     # ---- questions
     def sources_of(self, uid: str, column: str, _seen: frozenset = frozenset()) -> set[tuple[str, str]]:
@@ -282,6 +294,7 @@ class Project:
                         "step": entry["kind"],
                         "from": [f"{short(p)}.{c}" for p, c in entry["from"]],
                         "sources": sorted(f"{short(p)}.{c}" for p, c in self.sources_of(uid, column)),
+                        **({"possible_relations": entry["possible_relations"]} if entry.get("possible_relations") else {}),
                         **({"note": entry["note"]} if entry.get("note") else {}),
                     }
                     for column, entry in self.direct.get(uid, {}).items()
@@ -316,6 +329,9 @@ class Project:
             for column in self.columns.get(uid, []):
                 declared = node.get("columns", {}).get(column, {})
                 made_from = ", ".join(f"`{short(p)}.{c}`" for p, c in sorted(self.sources_of(uid, column))) or "none"
+                candidates = self.direct[uid][column].get("possible_relations")
+                if candidates:  # never shown as a source: only where to look
+                    made_from = "not traced; selects from " + ", ".join(f"`{name}`" for name in candidates) + " (verify manually)"
                 kind = self.overall_kind(uid, column)
                 description = " ".join((declared.get("description") or "").split()).replace("|", "\\|")
                 lines.append(f"| `{column}` | {declared.get('data_type') or ''} | {kind} | {made_from} | {description} |")

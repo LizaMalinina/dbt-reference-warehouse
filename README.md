@@ -190,6 +190,11 @@ What it does not do: columns that only decide which rows are joined or kept
 (join keys, filters) are not part of a column's lineage, and the columns a
 snapshot adds are traced from its configuration, not from SQL.
 
+It never reports a guess as a fact. If a model's SQL cannot be analysed, its
+columns are marked unresolved and the note lists the relations the model
+selects from, as places to verify by hand; they are not listed as sources.
+The output is deterministic: the same manifest always gives the same files.
+
 ## Data
 
 | | |

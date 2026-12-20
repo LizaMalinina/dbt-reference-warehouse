@@ -90,6 +90,26 @@ def test_what_cannot_be_traced_is_reported_not_guessed(manifest):
     assert "unresolved" in p.dictionary()
 
 
+def test_an_unanalysable_model_lists_where_to_look_without_claiming_sources(manifest):
+    manifest["nodes"][f"model.{P}.fct_orders"]["compiled_code"] = "select order_id from ("
+    p = Project(manifest)
+    fct = f"model.{P}.fct_orders"
+    entry = p.direct[fct]["gross"]
+    assert entry["kind"] == "unresolved" and entry["from"] == [] and entry["possible_relations"] == ["int_orders"]
+    assert "verify manually" in entry["note"] and p.sources_of(fct, "gross") == set()  # a candidate is not a source
+    assert "not traced; selects from `int_orders` (verify manually)" in p.dictionary()
+    assert p.as_json()["fct_orders"]["columns"]["gross"]["sources"] == []
+
+
+def test_the_same_manifest_always_gives_the_same_output(manifest):
+    import copy
+    import json
+
+    first, second = Project(copy.deepcopy(manifest)), Project(copy.deepcopy(manifest))
+    assert first.dictionary() == second.dictionary()
+    assert json.dumps(first.as_json(), sort_keys=True) == json.dumps(second.as_json(), sort_keys=True)
+
+
 def test_a_relation_outside_the_project_is_unresolved(manifest):
     manifest["nodes"][f"model.{P}.fct_orders"]["compiled_code"] = 'select x as order_id from "db"."elsewhere"."t"'
     p = Project(manifest)
