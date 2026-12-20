@@ -39,6 +39,10 @@ The checker has its own tests: `scripts/test_check_standards.py` breaks a
 compliant manifest one rule at a time and asserts that exactly that rule
 fires, and that every rule in the table above has such a case.
 
+The checker also works on other projects: `--manifest path/to/manifest.json`
+checks any dbt project's manifest, and `--rules N,L01,L02` limits the check to
+some rules or rule groups.
+
 ### dbt-project-evaluator
 
 The package's own rules run as dbt tests with severity `error`. The ones this

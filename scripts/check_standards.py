@@ -168,24 +168,35 @@ def check(manifest: dict) -> tuple[int, list[str]]:
 
 
 def main() -> int:
-    if "--parse" in sys.argv:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Check a dbt project's manifest against the modelling standards.")
+    parser.add_argument("--parse", action="store_true", help="run `dbt parse` on this project first (used by the pre-commit hook)")
+    parser.add_argument("--manifest", type=Path, default=MANIFEST, help="manifest.json to check; any dbt project's will do")
+    parser.add_argument("--rules", default="", help="comma-separated rule ids or prefixes to apply, for example N,L01,L02; default all")
+    args = parser.parse_args()
+    if args.parse:
         # Refresh the manifest first; used by the pre-commit hook.
         from dbt.cli.main import dbtRunner
 
         root = str(ROOT)
         if not dbtRunner().invoke(["parse", "--project-dir", root, "--profiles-dir", root]).success:
             return 2
-    if not MANIFEST.exists():
-        print(f"{MANIFEST} not found: run `dbt parse` or `python run.py build` first")
+    if not args.manifest.exists():
+        print(f"{args.manifest} not found: run `dbt parse` or `python run.py build` first")
         return 2
-    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     model_count, breaches = check(manifest)
+    wanted = tuple(rule.strip() for rule in args.rules.split(",") if rule.strip())
+    if wanted:
+        breaches = [breach for breach in breaches if breach.startswith(wanted)]
+    scope = f" (rules {', '.join(wanted)})" if wanted else ""
     if breaches:
-        print(f"{len(breaches)} standards breach(es) in {model_count} models:")
+        print(f"{len(breaches)} standards breach(es) in {model_count} models{scope}:")
         for breach in breaches:
             print(f"  {breach}")
         return 1
-    print(f"standards check passed: {model_count} models, 0 breaches")
+    print(f"standards check passed: {model_count} models, 0 breaches{scope}")
     return 0
 
 
