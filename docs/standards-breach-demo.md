@@ -98,14 +98,14 @@ ____________ test_the_project_itself_passes_when_a_manifest_exists ____________
         """Against the real manifest of this repository, if a dbt command has produced one."""
         import json
         from pathlib import Path
-    
+
         path = Path(__file__).resolve().parent.parent / "target" / "manifest.json"
         if not path.exists():
             pytest.skip("no target/manifest.json: run `dbt parse` first")
         count, breaches = check(json.loads(path.read_text(encoding="utf-8")))
 >       assert count >= 18 and breaches == []
 E       AssertionError: assert (19 >= 18 and ['N02 company...ey is tested'] == []
-E         
+E
 E         Left contains 4 more items, first extra item: 'N02 company_report_counts: models in marts/ must be named dim_* or fct_*'
 E         Use -v to get more diff)
 

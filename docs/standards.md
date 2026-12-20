@@ -54,6 +54,7 @@ some rules or rule groups.
 |---|---|
 | T01 | Every mart column can be traced, through the compiled SQL of all models in between, to source or seed columns, or is a constant. |
 | T02 | `docs/data-dictionary.md` equals what the script generates from the current SQL and descriptions. |
+| T03 | `contracts/reference_warehouse.odcs.yaml` is valid against the ODCS 3.2.0 JSON schema and equals what `scripts/odcs_contract.py` generates today. |
 
 ### dbt-project-evaluator
 

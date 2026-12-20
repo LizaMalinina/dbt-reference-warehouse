@@ -5,8 +5,9 @@
                            then run every model, seed and test
     python run.py check    lint the SQL, run dbt-project-evaluator and the
                            custom standards checks (does not need a build)
-    python run.py lineage  compile the models and write column lineage and the
-                           data dictionary (docs/data-dictionary.md)
+    python run.py lineage  compile the models and write column lineage, the
+                           data dictionary (docs/data-dictionary.md) and the
+                           ODCS data contract (contracts/)
     python run.py docs     generate the dbt documentation site
 
 Each command exits non-zero on the first failure, so it can be used in CI.
@@ -114,11 +115,11 @@ def check() -> None:
             [python, "scripts/check_standards.py"],
         ),
         "checker self-tests": run_step(
-            "Tests of the standards checker and the lineage script (pytest)",
+            "Tests of the standards checker, the lineage script and the contract generator (pytest)",
             [python, "-m", "pytest", "-q", "scripts"],
         ),
-        # Every mart column must trace to source columns, and the committed
-        # data dictionary must match what the SQL says today.
+        # Every mart column must trace to source columns, and the committed data
+        # dictionary and ODCS contract must match what the project says today.
         "column lineage": run_step(
             "Compile the models (dbt compile)",
             [*dbt_cli, "compile", "--quiet", "--exclude", EVALUATOR, EXCEPTIONS_SEED, *location],
@@ -126,6 +127,10 @@ def check() -> None:
         and run_step(
             "Column lineage and data dictionary (scripts/column_lineage.py --check)",
             [python, "scripts/column_lineage.py", "--check"],
+        )
+        and run_step(
+            "ODCS data contract (scripts/odcs_contract.py --check)",
+            [python, "scripts/odcs_contract.py", "--check"],
         ),
     }
     print("\n== Summary")
@@ -137,8 +142,9 @@ def check() -> None:
 
 def lineage() -> None:
     dbt("compile", "--quiet", "--exclude", EVALUATOR, EXCEPTIONS_SEED)
-    if subprocess.run([sys.executable, "scripts/column_lineage.py"], cwd=ROOT, check=False).returncode != 0:
-        sys.exit("FAILED: scripts/column_lineage.py")
+    for script in ("scripts/column_lineage.py", "scripts/odcs_contract.py"):
+        if subprocess.run([sys.executable, script], cwd=ROOT, check=False).returncode != 0:
+            sys.exit(f"FAILED: {script}")
 
 
 def docs() -> None:
