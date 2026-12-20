@@ -1,0 +1,92 @@
+# Modelling standards
+
+Every rule below is checked by a tool. A rule that no tool checks is not listed
+here. `python run.py check` runs all of them; CI runs the same command on every
+pull request and fails on any breach.
+
+## Layers
+
+| Layer | Folder | Prefix | Materialised as | May read from |
+|---|---|---|---|---|
+| Staging | `models/staging/<source>/` | `stg_<source>__<entity>` | view | exactly one source table or snapshot |
+| Intermediate | `models/intermediate/` | `int_` | view | staging, intermediate, seeds |
+| Marts | `models/marts/` | `dim_`, `fct_` | table with enforced contract | intermediate, seeds; dimensions may read staging |
+
+Staging renames and types columns and does nothing else. Joins, filters,
+de-duplication and derived values belong in intermediate models.
+
+## Rules and where they are enforced
+
+### Custom checks (`scripts/check_standards.py`)
+
+| Id | Rule |
+|---|---|
+| N01 | Every model lives in `models/staging`, `models/intermediate` or `models/marts`. |
+| N02 | The model name prefix matches its layer (`stg_`, `int_`, `dim_` / `fct_`). |
+| N03 | Staging models are named `stg_<source>__<entity>`. |
+| N04 | Mart column names are snake_case. |
+| L01 | Only staging models select from a source. |
+| L02 | A staging model reads exactly one source table or snapshot and no other model. |
+| L03 | Facts are built from intermediate models, not directly from staging. |
+| D01 | Every model has a description. |
+| D02 | Every mart column has a description and a data type. |
+| D03 | Every fact description states its grain (`Grain: ...`). |
+| C01 | Every mart enforces a model contract. |
+| K01 | The first column of a mart is its primary key and has `unique` and `not_null` tests. |
+| K02 | Every other `*_key` column of a fact has `not_null` and `relationships` tests. |
+
+### dbt-project-evaluator
+
+The package's own rules run as dbt tests with severity `error`. The ones this
+project relies on most:
+
+- model naming conventions and model directories
+- no mart or intermediate model depends on a source
+- no staging model depends on another staging model, or on a mart
+- no source feeds more than one model (source fanout)
+- every model has a primary key test
+- every model and every source table is documented
+- test coverage and documentation coverage are 100 %
+- no hard-coded table references
+
+Deviations from the package defaults:
+
+| Deviation | Where | Reason |
+|---|---|---|
+| `fct_sources_without_freshness` disabled | `dbt_project.yml` | The sources are static open data files with no load timestamp. Enable it once a source is loaded on a schedule. |
+| `int_date_spine` excluded from `fct_root_models` | `seeds/dbt_project_evaluator_exceptions.csv` | Generated from a date spine; it has no upstream model by design. |
+| `stg_business_register__report_revenue_by_country` excluded from `fct_missing_primary_key_tests` | same file | The source repeats a destination within a report, so there is no unique key at staging level. Uniqueness is established and tested in `int_report_revenue_by_destination`. |
+
+An exception needs a row in the exceptions seed with a written reason, so it
+shows up in code review.
+
+### SQL style (sqlfluff, `.sqlfluff`)
+
+- dbt templater, DuckDB dialect, lines up to 110 characters
+- lower-case keywords, functions, identifiers and types
+- explicit `as` for table and column aliases
+- explicit column names in `group by` and `order by`
+- `cast(x as type)` only; the `::` shorthand is rejected because it does not
+  exist in T-SQL
+- excluded: AM04 (`select *` from a CTE is the house style for import and final
+  CTEs) and ST06 (column order follows meaning, not complexity)
+
+### Tests required by the rules above
+
+- `unique` and `not_null` on every primary key, `not_null` and `relationships`
+  on every fact foreign key (K01, K02)
+- `accepted_values` on code and status columns
+- singular tests for business rules in `tests/singular/`; a test whose name
+  starts with `warn_` has severity `warn` and reports a known data quality
+  problem without failing the build
+- one unit test for the point-in-time join in `int_annual_reports`
+
+## Where the checks run
+
+| Stage | What runs |
+|---|---|
+| Before commit (`pre-commit install`) | whitespace and YAML hygiene, sqlfluff on changed SQL, custom standards check |
+| Pull request (`.github/workflows/ci.yml`) | `python run.py check`, then `python run.py build`, then `python run.py docs` |
+
+See [standards-breach-demo.md](standards-breach-demo.md) for what a breach
+looks like.
