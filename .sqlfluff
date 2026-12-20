@@ -1,0 +1,45 @@
+[sqlfluff]
+templater = dbt
+dialect = duckdb
+max_line_length = 110
+# AM04: `select * from <cte>` is the house style for import and final CTEs.
+# ST06: column order follows meaning (keys, attributes, measures), not complexity.
+exclude_rules = AM04, ST06
+
+[sqlfluff:templater:dbt]
+project_dir = .
+profiles_dir = .
+profile = reference_warehouse
+target = dev
+
+[sqlfluff:indentation]
+indent_unit = space
+tab_space_size = 4
+
+[sqlfluff:rules:capitalisation.keywords]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.identifiers]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.functions]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.literals]
+capitalisation_policy = lower
+
+[sqlfluff:rules:capitalisation.types]
+extended_capitalisation_policy = lower
+
+[sqlfluff:rules:aliasing.table]
+aliasing = explicit
+
+[sqlfluff:rules:aliasing.column]
+aliasing = explicit
+
+[sqlfluff:rules:ambiguous.column_references]
+group_by_and_order_by_style = explicit
+
+# `cast(x as type)` only: the `::` shorthand does not exist in T-SQL.
+[sqlfluff:rules:convention.casting_style]
+preferred_type_casting_style = cast
