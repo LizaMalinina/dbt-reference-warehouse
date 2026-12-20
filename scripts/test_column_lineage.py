@@ -56,6 +56,7 @@ def test_columns_are_traced_to_source_and_seed_columns(manifest):
     assert names(p.sources_of(fct, "country")) == ["countries.label"]  # the join key is not lineage
     assert p.sources_of(fct, "one") == set()
     assert [p.overall_kind(fct, c) for c in p.columns[fct]] == ["renamed", "derived", "renamed", "constant"]
+    assert p.constants_of(fct, "one") == {"1"} and p.constants_of(fct, "country") == {"'Unknown'"}
     assert p.unresolved_in_marts() == []
 
 
@@ -128,8 +129,25 @@ def test_an_incremental_model_reading_itself_is_not_its_own_lineage(manifest):
 
 def test_dictionary_lists_every_mart_column_with_its_sources(manifest):
     text = Project(manifest).dictionary()
-    assert "## fct_orders" in text and "| `gross` | text | derived | `shop.orders.amt`, `shop.orders.tax` | The gross. |" in text
-    assert "| `one` | text | constant | none | The one. |" in text
+    assert "## fct_orders" in text and "| `gross` | text | derived | `shop.orders.amt`, `shop.orders.tax`; also the constant `0` | The gross. |" in text
+    assert "| `one` | text | constant | the constant `1` | The one. |" in text
+    assert "; also the constant `-1` |" in text  # the union branch that adds a fixed row is visible on order_id
+
+
+def test_constants_show_their_value_and_generated_columns_do_not_pretend_to(manifest):
+    fct = f"model.{P}.fct_orders"
+    manifest["nodes"][fct]["compiled_code"] = (
+        "select order_id, row_number() over (order by order_id) + 100 as gross, 'EE' as country, 1 as one "
+        f"from {rel('intermediate', 'int_orders')}")
+    p = Project(manifest)
+    assert p.overall_kind(fct, "country") == "constant" and p.constants_of(fct, "country") == {"'EE'"}
+    assert p.overall_kind(fct, "one") == "constant" and p.constants_of(fct, "one") == {"1"}
+    assert p.overall_kind(fct, "gross") == "derived"  # it reads order_id through the window
+    spine = "select cast('2020-01-01' as date) + n as order_id, 0 as gross, 'x' as country, 1 as one from (select 0 as n union all select 1) as g"
+    manifest["nodes"][fct]["compiled_code"] = f"select order_id + 0 as order_id, gross, country, one from ({spine}) as s"
+    p = Project(manifest)
+    assert p.overall_kind(fct, "order_id") == "generated" and p.as_json()["fct_orders"]["columns"]["order_id"]["constants"] == []
+    assert "generated; reads no source column" in p.dictionary()
 
 
 def test_find_is_case_insensitive_and_explains_a_miss(manifest):

@@ -42,6 +42,7 @@ MANIFEST = ROOT / "target" / "manifest.json"
 LINEAGE_FILE = ROOT / "target" / "column_lineage.json"
 DICTIONARY = ROOT / "docs" / "data-dictionary.md"
 LEAF_TYPES = ("source", "seed")
+MAX_CONSTANT = 80  # constant expressions are shown up to this length
 
 
 def short(uid: str) -> str:
@@ -152,6 +153,7 @@ class Project:
     def _trace_column(self, uid: str, column: str, sql: str, schema: dict) -> dict:
         root = lineage(column, sql, schema=schema, dialect=self.dialect)
         parents: set[tuple[str, str]] = set()
+        constants: set[str] = set()
         derived = False
         unknown: set[str] = set()
         for step in root.walk():
@@ -164,16 +166,21 @@ class Project:
                     parents.add((parent, step.name.split(".")[-1]))
                 continue
             expression = step.expression.unalias() if isinstance(step.expression, exp.Alias) else step.expression
-            if not isinstance(expression, (exp.Column, exp.Table)) and expression.find(exp.Column) is not None:
+            if isinstance(expression, (exp.Column, exp.Table)):
+                continue
+            if expression.find(exp.Column) is not None:
                 derived = True
+            elif not step.downstream:  # an expression that reads no column: the value itself is the lineage
+                constants.add(" ".join(expression.sql(dialect=self.dialect).split())[:MAX_CONSTANT])
+        values = {"constants": sorted(constants)} if constants else {}
         if unknown:
             return {"kind": "unresolved", "from": sorted(parents), "note": f"selects from a relation that is not in the project: {', '.join(sorted(unknown))}"}
-        if not parents:
-            return {"kind": "constant", "from": []}
+        if not parents:  # computed inside this model without reading any relation
+            return {"kind": "generated" if derived else "constant", "from": [], **values}
         if derived:
-            return {"kind": "derived", "from": sorted(parents)}
+            return {"kind": "derived", "from": sorted(parents), **values}
         same_name = all(col.lower() == column.lower() for _parent, col in parents)
-        return {"kind": "copied" if same_name else "renamed", "from": sorted(parents)}
+        return {"kind": "copied" if same_name else "renamed", "from": sorted(parents), **values}
 
     def _why_not(self, sql: str, error: Exception) -> str:
         """The most useful reason a model could not be analysed."""
@@ -225,6 +232,15 @@ class Project:
                 found |= self.sources_of(parent, parent_column, _seen | {(uid, column)})
         return found
 
+    def constants_of(self, uid: str, column: str, _seen: frozenset = frozenset()) -> set[str]:
+        """Constant values that end up in a column: its own, and those of every column it is made from."""
+        entry = self.direct.get(uid, {}).get(column, {})
+        found = set(entry.get("constants", []))
+        for parent, parent_column in entry.get("from", []):
+            if (parent, parent_column) not in _seen:
+                found |= self.constants_of(parent, parent_column, _seen | {(uid, column)})
+        return found
+
     def is_resolved(self, uid: str, column: str, _seen: frozenset = frozenset()) -> bool:
         """False when the column, or anything it is computed from, could not be traced."""
         entry = self.direct.get(uid, {}).get(column)
@@ -252,7 +268,9 @@ class Project:
             todo += entry["from"]
         sources = self.sources_of(uid, column)
         if not sources:
-            return "constant"
+            # A literal is a constant and its value can be shown. A value computed without reading any
+            # column (a date spine, a row number) is generated: naming the literals inside it would mislead.
+            return "generated" if kinds & {"derived", "generated"} else "constant"
         if "derived" in kinds or len(sources) > 1:
             return "derived"
         return "copied" if next(iter(sources))[1].lower() == column.lower() else "renamed"
@@ -294,6 +312,7 @@ class Project:
                         "step": entry["kind"],
                         "from": [f"{short(p)}.{c}" for p, c in entry["from"]],
                         "sources": sorted(f"{short(p)}.{c}" for p, c in self.sources_of(uid, column)),
+                        "constants": [] if self.overall_kind(uid, column) == "generated" else sorted(self.constants_of(uid, column)),
                         **({"possible_relations": entry["possible_relations"]} if entry.get("possible_relations") else {}),
                         **({"note": entry["note"]} if entry.get("note") else {}),
                     }
@@ -319,7 +338,7 @@ class Project:
             "\"Made from\" lists the source and seed columns a value is computed from, traced through every",
             "model in between. Join keys and filters are not listed. Kinds: *copied* (one source column, same",
             "name), *renamed* (one source column, new name), *derived* (computed, or from several columns),",
-            "*constant* (not from any column).",
+            "*constant* (a literal; the value is shown), *generated* (computed without reading any column).",
             "",
         ]
         for uid in self.marts():
@@ -328,11 +347,19 @@ class Project:
             lines += ["| Column | Type | Kind | Made from | Description |", "|---|---|---|---|---|"]
             for column in self.columns.get(uid, []):
                 declared = node.get("columns", {}).get(column, {})
+                kind = self.overall_kind(uid, column)
                 made_from = ", ".join(f"`{short(p)}.{c}`" for p, c in sorted(self.sources_of(uid, column))) or "none"
+                constants = sorted(self.constants_of(uid, column))
+                if kind == "generated":
+                    made_from = "generated; reads no source column"
+                elif constants and made_from == "none":
+                    made_from = "the constant " + ", ".join(f"`{c}`" for c in constants)
+                elif constants:  # for example the row of the unknown member, added by a union
+                    made_from += "; also the constant " + ", ".join(f"`{c}`" for c in constants)
+                made_from = made_from.replace("|", "\\|")
                 candidates = self.direct[uid][column].get("possible_relations")
                 if candidates:  # never shown as a source: only where to look
                     made_from = "not traced; selects from " + ", ".join(f"`{name}`" for name in candidates) + " (verify manually)"
-                kind = self.overall_kind(uid, column)
                 description = " ".join((declared.get("description") or "").split()).replace("|", "\\|")
                 lines.append(f"| `{column}` | {declared.get('data_type') or ''} | {kind} | {made_from} | {description} |")
             lines.append("")
@@ -362,6 +389,9 @@ def main() -> int:
             print(f"  directly from {short(parent)}.{parent_column}")
         for parent, parent_column in sorted(project.sources_of(uid, column)):
             print(f"  source column  {short(parent)}.{parent_column}")
+        if project.overall_kind(uid, column) != "generated":
+            for value in sorted(project.constants_of(uid, column)):
+                print(f"  constant       {value}")
         return 0
     if args.impact:
         uid, column = project.find(args.impact)
