@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -42,7 +43,20 @@ MANIFEST = ROOT / "target" / "manifest.json"
 LINEAGE_FILE = ROOT / "target" / "column_lineage.json"
 DICTIONARY = ROOT / "docs" / "data-dictionary.md"
 LEAF_TYPES = ("source", "seed")
-MAX_CONSTANT = 80  # constant expressions are shown up to this length
+MAX_VALUE = 60  # expressions that read no column are shown up to this length
+DIALECTS = {"sqlserver": "tsql", "synapse": "tsql", "fabric": "tsql"}  # dbt adapter -> sqlglot dialect, where the names differ
+LAST_IDENTIFIER = re.compile(r'(?:"((?:[^"]|"")*)"|\[([^\]]*)\]|`([^`]*)`|([^."\[\]`]+))$')
+
+
+def column_free_value(expression: exp.Expression, dialect: str) -> tuple[str, bool]:
+    """(text, is a literal) of an expression that reads no column."""
+    inner = expression
+    while isinstance(inner, (exp.Paren, exp.Cast, exp.Neg)):
+        inner = inner.this
+    text = " ".join(expression.sql(dialect=dialect).split())
+    if len(text) > MAX_VALUE:
+        text = text[:MAX_VALUE] + "…"
+    return text, isinstance(inner, (exp.Literal, exp.Null, exp.Boolean))
 
 
 def short(uid: str) -> str:
@@ -56,14 +70,23 @@ class Project:
     def __init__(self, manifest: dict, root: Path = ROOT, dialect: str | None = None):
         self.root = root
         self.name = manifest["metadata"]["project_name"]
-        self.dialect = dialect or manifest["metadata"].get("adapter_type") or "duckdb"
+        adapter = manifest["metadata"].get("adapter_type") or "duckdb"
+        self.dialect = dialect or DIALECTS.get(adapter, adapter)
         nodes = {
             uid: node
             for uid, node in {**manifest["nodes"], **manifest["sources"]}.items()
             if node["package_name"] == self.name and node["resource_type"] in ("model", "seed", "snapshot", "source")
         }
         self.nodes = nodes
-        self.by_relation = {self._relation(node): uid for uid, node in nodes.items()}
+        self.by_relation: dict[tuple[str, str, str], str] = {}
+        for uid in sorted(nodes):
+            key = self._relation(nodes[uid])
+            if key in self.by_relation:  # two nodes for one table: any answer would be a guess
+                raise SystemExit(f"{short(uid)} and {short(self.by_relation[key])} are both the relation {'.'.join(key)}")
+            self.by_relation[key] = uid
+        self.uncompiled = sorted(short(uid) for uid, node in nodes.items()
+                                 if node["resource_type"] in ("model", "snapshot") and not node.get("compiled_code"))
+        self._memo: dict[tuple, object] = {}
         self.columns: dict[str, list[str]] = {}
         # direct[node][column] = {"kind": ..., "from": [(parent uid, column)], "note": ...}
         self.direct: dict[str, dict[str, dict]] = {}
@@ -72,12 +95,30 @@ class Project:
 
     # ---- structure
     @staticmethod
-    def _relation(node: dict) -> tuple[str, str]:
-        name = node.get("identifier") or node.get("alias") or node["name"]
-        return node["schema"].lower(), name.lower()
+    def _table_name(node: dict) -> str:
+        return node.get("identifier") or node.get("alias") or node["name"]
+
+    @classmethod
+    def _relation(cls, node: dict) -> tuple[str, str, str]:
+        return (node.get("database") or "").lower(), node["schema"].lower(), cls._table_name(node).lower()
+
+    def _relation_of(self, table: exp.Table) -> str | None:
+        """The node a table in the SQL refers to. Without a database in the SQL, schema and name must be unique."""
+        key = (table.catalog.lower(), table.db.lower(), table.name.lower())
+        if table.catalog:
+            return self.by_relation.get(key)
+        matches = [uid for relation, uid in self.by_relation.items() if relation[1:] == key[1:]]
+        return matches[0] if len(matches) == 1 else None
 
     def _parents(self, uid: str) -> list[str]:
-        return [p for p in self.nodes[uid].get("depends_on", {}).get("nodes", []) if p in self.nodes]
+        """What the node selects from. An ephemeral model is inlined by dbt, so its own parents take its place."""
+        found: list[str] = []
+        for parent in self.nodes[uid].get("depends_on", {}).get("nodes", []):
+            if parent not in self.nodes:
+                continue
+            ephemeral = (self.nodes[parent].get("config") or {}).get("materialized") == "ephemeral"
+            found += [p for p in (self._parents(parent) if ephemeral else [parent]) if p not in found]
+        return found
 
     def _ordered(self) -> list[str]:
         done: list[str] = []
@@ -103,8 +144,7 @@ class Project:
             cols = self.columns.get(other) or list(node.get("columns", {}))
             if not cols:  # nothing known about this relation's columns: leave it out rather than declare it empty
                 continue
-            name = node.get("identifier") or node.get("alias") or node["name"]
-            schema.setdefault(node["database"], {}).setdefault(node["schema"], {})[name] = {c: "text" for c in cols}
+            schema.setdefault(node["database"], {}).setdefault(node["schema"], {})[self._table_name(node)] = {c: "text" for c in cols}
         return schema
 
     # ---- tracing
@@ -117,8 +157,9 @@ class Project:
         elif kind == "seed":
             path = self.root / node["original_file_path"]
             if path.exists():
-                with path.open(encoding="utf-8", newline="") as handle:
-                    header = next(csv.reader(handle), [])
+                delimiter = (node.get("config") or {}).get("delimiter") or ","
+                with path.open(encoding="utf-8-sig", newline="") as handle:  # dbt ignores a byte order mark too
+                    header = next(csv.reader(handle, delimiter=delimiter), [])
             else:
                 header = list(node.get("columns", {}))
             self.columns[uid] = header
@@ -142,9 +183,12 @@ class Project:
         except Exception as error:  # the model's SQL could not be analysed
             self._unresolved(uid, declared, self._why_not(sql, error))
             return
-        self.columns[uid] = outputs
+        self.columns[uid] = list(dict.fromkeys(outputs))
         self.direct[uid] = {}
-        for column in outputs:
+        for column in self.columns[uid]:
+            if outputs.count(column) > 1:  # the database would rename all but one of them
+                self.direct[uid][column] = {"kind": "unresolved", "from": [], "note": f"the model outputs {outputs.count(column)} columns named {column}"}
+                continue
             try:
                 self.direct[uid][column] = self._trace_column(uid, column, sql, schema)
             except Exception as error:
@@ -153,64 +197,106 @@ class Project:
     def _trace_column(self, uid: str, column: str, sql: str, schema: dict) -> dict:
         root = lineage(column, sql, schema=schema, dialect=self.dialect)
         parents: set[tuple[str, str]] = set()
-        constants: set[str] = set()
-        derived = False
-        unknown: set[str] = set()
-        for step in root.walk():
-            if isinstance(step.source, exp.Table):  # reached a relation the model selects from
-                key = (step.source.db.lower(), step.source.name.lower())
-                parent = self.by_relation.get(key)
+        values: set[tuple[str, bool]] = set()  # expressions that read no column and reach the output unchanged
+        problems: set[str] = set()
+        seen = {"computed": False, "own_table": False}
+
+        def follow(step, unchanged: bool) -> None:
+            """`unchanged`: every step from the output down to this one only passed the value on."""
+            source = step.source
+            if isinstance(source, exp.Table) and not source.name:  # a table function such as range(): it makes rows
+                values.add((f"rows of {column_free_value(source.this, self.dialect)[0]}", False))
+            elif isinstance(source, exp.Table):  # reached a relation the model selects from
+                parent = self._relation_of(source)
+                name = self._spelling(parent, step.name) if parent else None
                 if parent is None:
-                    unknown.add(".".join(key))
-                elif parent != uid:  # an incremental model reading itself is not lineage
-                    parents.add((parent, step.name.split(".")[-1]))
-                continue
-            expression = step.expression.unalias() if isinstance(step.expression, exp.Alias) else step.expression
-            if isinstance(expression, (exp.Column, exp.Table)):
-                continue
-            if expression.find(exp.Column) is not None:
-                derived = True
-            elif not step.downstream:  # an expression that reads no column: the value itself is the lineage
-                constants.add(" ".join(expression.sql(dialect=self.dialect).split())[:MAX_CONSTANT])
-        values = {"constants": sorted(constants)} if constants else {}
-        if unknown:
-            return {"kind": "unresolved", "from": sorted(parents), "note": f"selects from a relation that is not in the project: {', '.join(sorted(unknown))}"}
-        if not parents:  # computed inside this model without reading any relation
-            return {"kind": "generated" if derived else "constant", "from": [], **values}
-        if derived:
-            return {"kind": "derived", "from": sorted(parents), **values}
+                    problems.add(f"selects from a relation that is not in the project: {source.sql(dialect=self.dialect)}")
+                elif parent == uid:
+                    seen["own_table"] = True  # an incremental model reading what it loaded before
+                elif name is None:
+                    problems.add(f"{short(parent)} has no column {step.name.split('.')[-1]}")
+                else:
+                    parents.add((parent, name))
+            elif isinstance(source, exp.Values) and not step.downstream:
+                values.add(("a VALUES list", False))
+            else:
+                expression = step.expression.unalias() if isinstance(step.expression, exp.Alias) else step.expression
+                if not isinstance(expression, (exp.Column, exp.Table)):
+                    if expression.find(exp.Column) is not None:
+                        seen["computed"], unchanged = True, False
+                    elif not step.downstream and unchanged:
+                        values.add(column_free_value(expression, self.dialect))
+                    # otherwise: a literal inside a computation, which is part of that computation
+                for below in step.downstream:
+                    follow(below, unchanged)
+
+        follow(root, True)
+        if problems:
+            return {"kind": "unresolved", "from": sorted(parents), "note": "; ".join(sorted(problems))}
+        if seen["own_table"] and not parents:
+            return {"kind": "unresolved", "from": [], "note": "read only from the model's own table, that is from what it loaded before"}
+        entry: dict = {"from": sorted(parents), "values": sorted(values)}
+        if seen["own_table"]:
+            entry["note"] = "also reads the value the model loaded before"
+        if not parents:  # computed inside this model without reading a column of any relation
+            literal_only = values and all(literal for _text, literal in values) and not seen["computed"]
+            return {"kind": "constant" if literal_only else "generated", **entry}
+        if seen["computed"]:
+            return {"kind": "derived", **entry}
         same_name = all(col.lower() == column.lower() for _parent, col in parents)
-        return {"kind": "copied" if same_name else "renamed", "from": sorted(parents), **values}
+        return {"kind": "copied" if same_name else "renamed", **entry}
+
+    def _spelling(self, parent: str, name: str) -> str | None:
+        """A column of `parent` as the project spells it; None if it has no such column.
+
+        The SQL tracer lower-cases names and keeps quotes; unquoted names are matched without case.
+        """
+        match = LAST_IDENTIFIER.search(name)
+        quoted = next((part for part in match.groups()[:3] if part is not None), None) if match else None
+        wanted = quoted if quoted is not None else (match.group(4) if match else name)
+        known = self.columns.get(parent) or []
+        if not known or wanted in known:
+            return wanted
+        same = [c for c in known if c.lower() == wanted.lower()]
+        return same[0] if len(same) == 1 else None
 
     def _why_not(self, sql: str, error: Exception) -> str:
         """The most useful reason a model could not be analysed."""
+        detail = " ".join(str(error).split())[:120]
         try:
-            tables = {(t.db.lower(), t.name.lower()) for t in sqlglot.parse_one(sql, read=self.dialect).find_all(exp.Table) if t.db}
+            tables = [t for t in sqlglot.parse_one(sql, read=self.dialect).find_all(exp.Table) if t.db]
         except Exception:
-            return f"SQL could not be parsed ({type(error).__name__})"
-        outside = sorted(".".join(t) for t in tables if t not in self.by_relation)
+            return f"SQL could not be parsed ({type(error).__name__}: {detail})"
+        outside = sorted({t.sql(dialect=self.dialect) for t in tables if self._relation_of(t) is None})
         if outside:
             return f"selects from a relation that is not in the project: {', '.join(outside)}"
-        return f"SQL could not be analysed ({type(error).__name__})"
+        return f"SQL could not be analysed ({type(error).__name__}: {detail})"
 
     def _add_snapshot_columns(self, uid: str) -> None:
-        """The columns dbt adds to a snapshot, traced to the configured key and timestamp columns."""
+        """The columns dbt adds to a snapshot, made from the key and timestamp columns its configuration names."""
         config = self.nodes[uid].get("config", {})
-        source = next((p for p in self._parents(uid)), None)
-        updated_at = config.get("updated_at")
+        renamed = config.get("snapshot_meta_column_names") or {}
+        own = {c.lower(): c for c in self.columns[uid]}
         keys = config.get("unique_key") or []
         keys = [keys] if isinstance(keys, str) else list(keys)
-        time_cols = [(source, updated_at)] if source and updated_at else []
-        added = {
-            "dbt_scd_id": [(source, k) for k in keys if source] + time_cols,
-            "dbt_updated_at": time_cols,
-            "dbt_valid_from": time_cols,
-            "dbt_valid_to": time_cols,
-        }
-        for column, parents in added.items():
+        updated_at = config.get("updated_at")
+        missing = sorted(n for n in [*keys, updated_at] if n and n.lower() not in own)
+        time_cols = [(uid, own[updated_at.lower()])] if updated_at and not missing else []
+        key_cols = [(uid, own[k.lower()]) for k in keys] if not missing else []
+        added = {"dbt_scd_id": key_cols + time_cols, "dbt_updated_at": time_cols, "dbt_valid_from": time_cols, "dbt_valid_to": time_cols}
+        if config.get("hard_deletes") == "new_record":
+            added["dbt_is_deleted"] = []
+        for default_name, parents in added.items():
+            column = renamed.get(default_name) or default_name  # dbt writes None for a name that is not changed
             if column not in self.direct[uid]:
                 self.columns[uid].append(column)
-            self.direct[uid][column] = {"kind": "derived" if parents else "constant", "from": sorted(parents), "note": "added by the snapshot"}
+            if missing:
+                entry = {"kind": "unresolved", "from": [], "note": f"the snapshot is configured with {', '.join(missing)}, which its query does not select"}
+            elif parents:
+                entry = {"kind": "derived", "from": sorted(parents), "values": [], "note": "added by the snapshot"}
+            else:  # no timestamp column configured: dbt uses the time of the run
+                entry = {"kind": "generated", "from": [], "values": [("set by the snapshot when it runs", False)], "note": "added by the snapshot"}
+            self.direct[uid][column] = entry
 
     def _unresolved(self, uid: str, columns: list[str], reason: str) -> None:
         """Nothing certain can be said about the model's columns. What it selects from is still known."""
@@ -222,35 +308,47 @@ class Project:
         self.direct[uid] = {c: {"kind": "unresolved", "from": [], "possible_relations": candidates, "note": note} for c in columns}
 
     # ---- questions
-    def sources_of(self, uid: str, column: str, _seen: frozenset = frozenset()) -> set[tuple[str, str]]:
+    def _remember(self, question: str, uid: str, column: str, compute, while_computing):
+        """Each question is answered once per column. A column that depends on itself gets `while_computing`."""
+        key = (question, uid, column)
+        if key not in self._memo:
+            self._memo[key] = while_computing
+            self._memo[key] = compute()
+        return self._memo[key]
+
+    def sources_of(self, uid: str, column: str) -> set[tuple[str, str]]:
         """Every source or seed column a column is computed from, however many models away."""
         if self.nodes[uid]["resource_type"] in LEAF_TYPES:
             return {(uid, column)}
-        found: set[tuple[str, str]] = set()
-        for parent, parent_column in self.direct.get(uid, {}).get(column, {}).get("from", []):
-            if (parent, parent_column) not in _seen:
-                found |= self.sources_of(parent, parent_column, _seen | {(uid, column)})
-        return found
+        parents = self.direct.get(uid, {}).get(column, {}).get("from", [])
+        return self._remember("sources", uid, column, lambda: set().union(*(self.sources_of(p, c) for p, c in parents)), set())
 
-    def constants_of(self, uid: str, column: str, _seen: frozenset = frozenset()) -> set[str]:
-        """Constant values that end up in a column: its own, and those of every column it is made from."""
+    def values_of(self, uid: str, column: str) -> set[tuple[str, bool]]:
+        """(text, is a literal) of the column-free values that reach a column unchanged.
+
+        A value is followed only through steps that pass it on. Once a column is computed
+        from another, the literals that went into that other column are no longer its values.
+        """
         entry = self.direct.get(uid, {}).get(column, {})
-        found = set(entry.get("constants", []))
-        for parent, parent_column in entry.get("from", []):
-            if (parent, parent_column) not in _seen:
-                found |= self.constants_of(parent, parent_column, _seen | {(uid, column)})
-        return found
+        own = {tuple(value) for value in entry.get("values", [])}
+        if entry.get("kind") not in ("copied", "renamed"):
+            return own
+        return self._remember("values", uid, column, lambda: own.union(*(self.values_of(p, c) for p, c in entry["from"])), own)
 
-    def is_resolved(self, uid: str, column: str, _seen: frozenset = frozenset()) -> bool:
+    def constants_of(self, uid: str, column: str) -> set[str]:
+        """Literals that reach a column unchanged, for example the row of an unknown member added by a union."""
+        return {text for text, literal in self.values_of(uid, column) if literal}
+
+    def expressions_of(self, uid: str, column: str) -> set[str]:
+        """Column-free expressions that are not literals and reach a column unchanged."""
+        return {text for text, literal in self.values_of(uid, column) if not literal}
+
+    def is_resolved(self, uid: str, column: str) -> bool:
         """False when the column, or anything it is computed from, could not be traced."""
         entry = self.direct.get(uid, {}).get(column)
         if entry is None or entry["kind"] == "unresolved":
             return False
-        return all(
-            self.is_resolved(parent, parent_column, _seen | {(uid, column)})
-            for parent, parent_column in entry["from"]
-            if (parent, parent_column) not in _seen
-        )
+        return self._remember("resolved", uid, column, lambda: all(self.is_resolved(p, c) for p, c in entry["from"]), False)
 
     def overall_kind(self, uid: str, column: str) -> str:
         """How a column relates to its source columns across all models in between."""
@@ -275,6 +373,17 @@ class Project:
             return "derived"
         return "copied" if next(iter(sources))[1].lower() == column.lower() else "renamed"
 
+    def ancestors(self, uid: str) -> set[str]:
+        return self._remember("ancestors", uid, "", lambda: set(self._parents(uid)).union(*(self.ancestors(p) for p in self._parents(uid))), set())
+
+    def untraced_below(self, uid: str) -> list[tuple[str, str]]:
+        """Columns that could not be traced, in relations that select from `uid` directly or through others.
+
+        Any of them may depend on a column of `uid`: the lineage cannot say.
+        """
+        return sorted((node, column) for node, columns in self.direct.items() if uid in self.ancestors(node)
+                      for column, entry in columns.items() if entry["kind"] == "unresolved")
+
     def impact_of(self, uid: str, column: str) -> list[tuple[str, str]]:
         """Every column downstream of a column."""
         hit: set[tuple[str, str]] = set()
@@ -292,6 +401,8 @@ class Project:
     def find(self, text: str) -> tuple[str, str]:
         """'fct_x.col' or 'source_name.table.col' -> (unique id, column as the project spells it)."""
         relation, _dot, column = text.rpartition(".")
+        if not relation:
+            raise SystemExit(f"write the column as RELATION.COLUMN, for example fct_orders.amount; got {text}")
         for uid in self.nodes:
             if short(uid).lower() == relation.lower():
                 match = next((c for c in self.columns.get(uid, []) if c.lower() == column.lower()), None)
@@ -313,6 +424,7 @@ class Project:
                         "from": [f"{short(p)}.{c}" for p, c in entry["from"]],
                         "sources": sorted(f"{short(p)}.{c}" for p, c in self.sources_of(uid, column)),
                         "constants": [] if self.overall_kind(uid, column) == "generated" else sorted(self.constants_of(uid, column)),
+                        "expressions": sorted(self.expressions_of(uid, column)),
                         **({"possible_relations": entry["possible_relations"]} if entry.get("possible_relations") else {}),
                         **({"note": entry["note"]} if entry.get("note") else {}),
                     }
@@ -325,7 +437,9 @@ class Project:
         return sorted(uid for uid, node in self.nodes.items() if node["resource_type"] == "model" and "marts" in Path(node["original_file_path"]).parts)
 
     def unresolved_in_marts(self) -> list[str]:
-        return [f"{short(uid)}.{column}" for uid in self.marts() for column in self.columns.get(uid, []) if not self.is_resolved(uid, column)]
+        """Mart columns that are not traced. A mart with no columns at all counts: nothing is known about it."""
+        found = [f"{short(uid)}.{column}" for uid in self.marts() for column in self.columns.get(uid, []) if not self.is_resolved(uid, column)]
+        return found + [f"{short(uid)}.* (no columns could be read from the model)" for uid in self.marts() if not self.columns.get(uid)]
 
     def dictionary(self) -> str:
         """The data dictionary of the marts as Markdown."""
@@ -338,7 +452,9 @@ class Project:
             "\"Made from\" lists the source and seed columns a value is computed from, traced through every",
             "model in between. Join keys and filters are not listed. Kinds: *copied* (one source column, same",
             "name), *renamed* (one source column, new name), *derived* (computed, or from several columns),",
-            "*constant* (a literal; the value is shown), *generated* (computed without reading any column).",
+            "*constant* (a literal; the value is shown), *generated* (computed without reading any column's value).",
+            "A literal that reaches a column unchanged, such as the row of an unknown member, is listed after",
+            "the source columns; a literal inside a computation is part of that computation and is not listed.",
             "",
         ]
         for uid in self.marts():
@@ -348,20 +464,22 @@ class Project:
             for column in self.columns.get(uid, []):
                 declared = node.get("columns", {}).get(column, {})
                 kind = self.overall_kind(uid, column)
-                made_from = ", ".join(f"`{short(p)}.{c}`" for p, c in sorted(self.sources_of(uid, column))) or "none"
-                constants = sorted(self.constants_of(uid, column))
-                if kind == "generated":
-                    made_from = "generated; reads no source column"
-                elif constants and made_from == "none":
-                    made_from = "the constant " + ", ".join(f"`{c}`" for c in constants)
-                elif constants:  # for example the row of the unknown member, added by a union
-                    made_from += "; also the constant " + ", ".join(f"`{c}`" for c in constants)
-                made_from = made_from.replace("|", "\\|")
+                made_from = ", ".join(f"`{short(p)}.{c}`" for p, c in sorted(self.sources_of(uid, column)))
+                fixed = [f"the constant `{text}`" for text in sorted(self.constants_of(uid, column))]
+                fixed += [f"the value of `{text}`" for text in sorted(self.expressions_of(uid, column))]
                 candidates = self.direct[uid][column].get("possible_relations")
                 if candidates:  # never shown as a source: only where to look
                     made_from = "not traced; selects from " + ", ".join(f"`{name}`" for name in candidates) + " (verify manually)"
-                description = " ".join((declared.get("description") or "").split()).replace("|", "\\|")
-                lines.append(f"| `{column}` | {declared.get('data_type') or ''} | {kind} | {made_from} | {description} |")
+                elif kind == "unresolved":
+                    made_from = "not traced"
+                elif kind == "generated":
+                    made_from = "generated; no column value is read"
+                elif made_from:  # for example the row of the unknown member, added by a union
+                    made_from += "".join(f"; also {item}" for item in fixed)
+                else:
+                    made_from = "; ".join(fixed) or "none"
+                cells = [f"`{column}`", declared.get("data_type") or "", kind, made_from, declared.get("description") or ""]
+                lines.append("| " + " | ".join(" ".join(cell.split()).replace("\\|", "|").replace("|", "\\|") for cell in cells) + " |")
             lines.append("")
         return "\n".join(lines)
 
@@ -380,25 +498,40 @@ def main() -> int:
     parser.add_argument("--impact", metavar="RELATION.COLUMN", help="show every column that depends on a column")
     args = parser.parse_args()
     project = load(args.manifest)
+    if project.uncompiled:  # a manifest written by a partial dbt run holds the SQL of only some models
+        print(f"{len(project.uncompiled)} model(s) have no compiled SQL in the manifest, for example {project.uncompiled[0]}: "
+              "run `python run.py lineage`, or `dbt compile` first")
+        return 2
 
     if args.upstream:
         uid, column = project.find(args.upstream)
         entry = project.direct[uid][column]
-        print(f"{short(uid)}.{column}: {project.overall_kind(uid, column)}")
+        kind = project.overall_kind(uid, column)
+        print(f"{short(uid)}.{column}: {kind}")
         for parent, parent_column in entry["from"]:
             print(f"  directly from {short(parent)}.{parent_column}")
         for parent, parent_column in sorted(project.sources_of(uid, column)):
             print(f"  source column  {short(parent)}.{parent_column}")
-        if project.overall_kind(uid, column) != "generated":
+        if kind != "generated":
             for value in sorted(project.constants_of(uid, column)):
                 print(f"  constant       {value}")
-        return 0
+            for value in sorted(project.expressions_of(uid, column)):
+                print(f"  value of       {value}")
+        if entry.get("note"):
+            print(f"  note           {entry['note']}")
     if args.impact:
         uid, column = project.find(args.impact)
         hits = project.impact_of(uid, column)
-        print(f"{len(hits)} column(s) depend on {short(uid)}.{column}:")
+        print(f"{len(hits)} column(s) are computed from {short(uid)}.{column}:")
         for node, name in hits:
             print(f"  {short(node)}.{name}")
+        untraced = project.untraced_below(uid)
+        if untraced:
+            print(f"{len(untraced)} more could not be traced and may depend on it (verify manually):")
+            for node, name in untraced:
+                print(f"  {short(node)}.{name}")
+        print("Columns that use it only to join or filter rows are not lineage and are not listed.")
+    if args.upstream or args.impact:
         return 0
 
     unresolved = project.unresolved_in_marts()

@@ -168,10 +168,11 @@ database and infers nothing from names. A column it cannot trace is reported as
 unresolved. It is written in Python and uses the `sqlglot` SQL parser.
 
 Each column gets a kind: copied, renamed, derived, constant (a literal; the
-value is shown), generated (computed without reading any column, such as the
-days of the date dimension) or unresolved. A fixed value that reaches a column
-through a union, such as the row of the unknown member, is listed next to the
-source columns.
+value is shown), generated (computed without reading any column's value, such
+as the days of the date dimension or `count(*)`) or unresolved. A literal that
+reaches a column unchanged through a union, such as the row of the unknown
+member, is listed next to the source columns. A literal inside a computation
+(a `case` or `coalesce`) is part of that computation and is not listed.
 
 ```
 python scripts/column_lineage.py --upstream fct_annual_reports.days_to_submit
@@ -181,11 +182,15 @@ fct_annual_reports.days_to_submit: derived
   source column  business_register.annual_reports.period_end
 
 python scripts/column_lineage.py --impact business_register.annual_reports.esitatud_kpv
-6 column(s) depend on business_register.annual_reports.esitatud_kpv:
+6 column(s) are computed from business_register.annual_reports.esitatud_kpv:
   fct_annual_reports.days_to_submit
   fct_annual_reports.submitted_date_key
   ...
+Columns that use it only to join or filter rows are not lineage and are not listed.
 ```
+
+`--impact` also lists, separately, columns of models that could not be traced
+and may depend on the column.
 
 The lineage is written in three forms:
 
@@ -223,7 +228,15 @@ snapshot adds are traced from its configuration, not from SQL.
 It never reports a guess as a fact. If a model's SQL cannot be analysed, its
 columns are marked unresolved and the note lists the relations the model
 selects from, as places to verify by hand; they are not listed as sources.
-The output is deterministic: the same manifest always gives the same files.
+Also unresolved rather than guessed: two output columns with one name, a
+column read only from the model's own table, and a column the parent does not
+have. The scripts refuse to run on a manifest in which some models have no
+compiled SQL. The output is deterministic: the same manifest always gives the
+same files.
+
+Tested on DuckDB only. Adapter names are mapped to SQL dialects for SQL Server,
+Synapse and Fabric, but no manifest from those platforms, or from Snowflake,
+has been run through it.
 
 ## Data
 

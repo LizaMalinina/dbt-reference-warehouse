@@ -6,7 +6,9 @@ Do not edit: `python run.py lineage` rewrites it and `python run.py check` fails
 "Made from" lists the source and seed columns a value is computed from, traced through every
 model in between. Join keys and filters are not listed. Kinds: *copied* (one source column, same
 name), *renamed* (one source column, new name), *derived* (computed, or from several columns),
-*constant* (a literal; the value is shown), *generated* (computed without reading any column).
+*constant* (a literal; the value is shown), *generated* (computed without reading any column's value).
+A literal that reaches a column unchanged, such as the row of an unknown member, is listed after
+the source columns; a literal inside a computation is part of that computation and is not listed.
 
 ## dim_activity
 
@@ -14,7 +16,7 @@ Economic activities of the Estonian classification EMTAK (the national version o
 
 | Column | Type | Kind | Made from | Description |
 |---|---|---|---|---|
-| `activity_key` | varchar(32) | derived | `business_register.emtak_activities.emtak`, `business_register.emtak_activities.emtak_version`; also the constant `MD5(CAST(COALESCE(CAST('unknown' AS TEXT), '_dbt_utils_surrogate_key_null_') AS ` | Surrogate key, a hash of classification version and activity code. |
+| `activity_key` | varchar(32) | derived | `business_register.emtak_activities.emtak`, `business_register.emtak_activities.emtak_version` | Surrogate key, a hash of classification version and activity code. |
 | `classification_version` | varchar(20) | renamed | `business_register.emtak_activities.emtak_version`; also the constant `'N/A'` | Classification version the code belongs to. |
 | `activity_code` | varchar(10) | renamed | `business_register.emtak_activities.emtak`; also the constant `'N/A'` | Activity code as published, two to five digits. |
 | `activity_name_et` | varchar(500) | renamed | `business_register.emtak_activities.emtak_tekstina`; also the constant `'Unknown activity'` | Name of the activity in Estonian, as published. |
@@ -28,7 +30,7 @@ Companies of the Estonian business register, as a Type 2 dimension. One row per 
 
 | Column | Type | Kind | Made from | Description |
 |---|---|---|---|---|
-| `company_key` | varchar(32) | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date`; also the constant `MD5(CAST(COALESCE(CAST('unknown' AS TEXT), '_dbt_utils_surrogate_key_null_') AS ` | Surrogate key of the version, a hash of registry code and valid_from. |
+| `company_key` | varchar(32) | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date`; also the value of `MD5(CAST(COALESCE(CAST('unknown' AS TEXT), '_dbt_utils_surro…` | Surrogate key of the version, a hash of registry code and valid_from. |
 | `registry_code` | varchar(20) | renamed | `business_register.company_states.ariregistri_kood`; also the constant `'-1'` | Registry code, the natural key of a company. Repeats across versions. |
 | `company_name` | varchar(500) | renamed | `business_register.company_states.nimi`; also the constant `'Unknown company'` | Business name as registered on the extract date. |
 | `legal_form_code` | varchar(10) | renamed | `business_register.company_states.oiguslik_vorm`; also the constant `'N/A'` | Legal form code used by the register, for example OÜ. |
@@ -42,7 +44,7 @@ Companies of the Estonian business register, as a Type 2 dimension. One row per 
 | `version_number` | integer | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date`; also the constant `CAST(1 AS INT)` | Sequence number of the version within the company, starting at 1. |
 | `valid_from` | date | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date`; also the constant `CAST('1900-01-01' AS DATE)` | First day the version is valid (inclusive); 1900-01-01 for a company's first version. |
 | `valid_to` | date | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date`; also the constant `CAST('9999-12-31' AS DATE)` | Day the version stops being valid (exclusive); 9999-12-31 for the current version. |
-| `is_current` | boolean | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date`; also the constant `COALESCE(1 = 1, FALSE)` | True for the latest version of each company. |
+| `is_current` | boolean | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date`; also the value of `COALESCE(1 = 1, FALSE)` | True for the latest version of each company. |
 
 ## dim_date
 
@@ -50,14 +52,14 @@ Calendar dates. One row per day from 2018-01-01 to the end of the year after the
 
 | Column | Type | Kind | Made from | Description |
 |---|---|---|---|---|
-| `date_key` | integer | generated | generated; reads no source column | Key of the day as an integer in yyyymmdd form. |
-| `date_day` | date | generated | generated; reads no source column | The calendar date. |
-| `year_number` | integer | generated | generated; reads no source column | Calendar year. |
-| `quarter_number` | integer | generated | generated; reads no source column | Calendar quarter, 1 to 4. |
-| `month_number` | integer | generated | generated; reads no source column | Calendar month, 1 to 12. |
-| `month_name` | varchar(20) | generated | generated; reads no source column | English name of the month. |
-| `day_of_month` | integer | generated | generated; reads no source column | Day of the month, 1 to 31. |
-| `first_day_of_month` | date | generated | generated; reads no source column | First day of the month the date falls in. |
+| `date_key` | integer | generated | generated; no column value is read | Key of the day as an integer in yyyymmdd form. |
+| `date_day` | date | generated | generated; no column value is read | The calendar date. |
+| `year_number` | integer | generated | generated; no column value is read | Calendar year. |
+| `quarter_number` | integer | generated | generated; no column value is read | Calendar quarter, 1 to 4. |
+| `month_number` | integer | generated | generated; no column value is read | Calendar month, 1 to 12. |
+| `month_name` | varchar(20) | generated | generated; no column value is read | English name of the month. |
+| `day_of_month` | integer | generated | generated; no column value is read | Day of the month, 1 to 31. |
+| `first_day_of_month` | date | generated | generated; no column value is read | First day of the month the date falls in. |
 
 ## dim_destination
 
@@ -65,7 +67,7 @@ Destinations of sales revenue as stated in annual reports. One row per destinati
 
 | Column | Type | Kind | Made from | Description |
 |---|---|---|---|---|
-| `destination_key` | varchar(32) | derived | `seed_sales_destinations.destination_code`; also the constant `MD5(CAST(COALESCE(CAST('unknown' AS TEXT), '_dbt_utils_surrogate_key_null_') AS ` | Surrogate key, a hash of the destination code. |
+| `destination_key` | varchar(32) | derived | `seed_sales_destinations.destination_code` | Surrogate key, a hash of the destination code. |
 | `destination_code` | varchar(20) | copied | `seed_sales_destinations.destination_code`; also the constant `'N/A'` | ISO 3166-1 alpha-2 country code, or EU-OTHER / NON-EU-OTHER for a remainder group. |
 | `destination_name` | varchar(200) | copied | `seed_sales_destinations.destination_name`; also the constant `'Unknown destination'` | English name of the destination. |
 | `destination_group` | varchar(50) | copied | `seed_sales_destinations.destination_group`; also the constant `'Unknown'` | Domestic, European Union or Outside the European Union (membership as of 2026). |
@@ -89,7 +91,7 @@ Annual reports filed with the business register. Grain: one row per filed annual
 | Column | Type | Kind | Made from | Description |
 |---|---|---|---|---|
 | `report_id` | bigint | derived | `business_register.annual_reports.report_id` | Identifier of the annual report in the register (degenerate dimension and primary key). |
-| `company_key` | varchar(32) | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date`; also the constant `MD5(CAST(COALESCE(CAST('unknown' AS TEXT), '_dbt_utils_surrogate_key_null_') AS ` | Company version valid on the last day of the fiscal period. |
+| `company_key` | varchar(32) | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date` | Company version valid on the last day of the fiscal period. |
 | `report_profile_key` | varchar(32) | derived | `seed_size_categories.size_category_name`, `business_register.annual_reports.kas_auditeeritud`, `business_register.annual_reports.kas_konsolideeritud` | Combination of consolidation status, audit status and reporting size category. |
 | `period_end_date_key` | integer | derived | `business_register.annual_reports.period_end` | Last day of the fiscal period. |
 | `submitted_date_key` | integer | derived | `business_register.annual_reports.esitatud_kpv` | Day the report was filed. |
@@ -105,7 +107,7 @@ Sales revenue of annual reports by economic activity. Grain: one row per annual 
 |---|---|---|---|---|
 | `revenue_by_activity_key` | varchar(32) | derived | `business_register.report_revenue_by_activity.emtak`, `business_register.report_revenue_by_activity.emtak_version`, `business_register.report_revenue_by_activity.report_id` | Surrogate primary key, a hash of report, classification version and activity code. |
 | `report_id` | bigint | derived | `business_register.report_revenue_by_activity.report_id` | Identifier of the annual report (degenerate dimension). |
-| `company_key` | varchar(32) | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date`; also the constant `MD5(CAST(COALESCE(CAST('unknown' AS TEXT), '_dbt_utils_surrogate_key_null_') AS ` | Company version valid on the last day of the fiscal period. |
+| `company_key` | varchar(32) | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date` | Company version valid on the last day of the fiscal period. |
 | `activity_key` | varchar(32) | derived | `business_register.emtak_activities.emtak`, `business_register.report_revenue_by_activity.emtak`, `business_register.report_revenue_by_activity.emtak_version` | Economic activity the revenue is allocated to. |
 | `period_end_date_key` | integer | derived | `business_register.annual_reports.period_end` | Last day of the fiscal period. |
 | `activity_role` | varchar(20) | derived | `business_register.report_revenue_by_activity.pohitegevusala` | Main activity or Secondary activity of the report. |
@@ -119,7 +121,7 @@ Sales revenue of annual reports by destination. Grain: one row per annual report
 |---|---|---|---|---|
 | `revenue_by_destination_key` | varchar(32) | derived | `seed_sales_destinations.destination_code`, `business_register.report_revenue_by_country.report_id` | Surrogate primary key, a hash of report and destination code. |
 | `report_id` | bigint | derived | `business_register.report_revenue_by_country.report_id` | Identifier of the annual report (degenerate dimension). |
-| `company_key` | varchar(32) | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date`; also the constant `MD5(CAST(COALESCE(CAST('unknown' AS TEXT), '_dbt_utils_surrogate_key_null_') AS ` | Company version valid on the last day of the fiscal period. |
+| `company_key` | varchar(32) | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date` | Company version valid on the last day of the fiscal period. |
 | `destination_key` | varchar(32) | derived | `seed_sales_destinations.destination_code` | Country or remainder group the revenue was earned in. |
 | `period_end_date_key` | integer | derived | `business_register.annual_reports.period_end` | Last day of the fiscal period. |
 | `revenue_eur` | bigint | derived | `business_register.report_revenue_by_country.myygitulu` | Sales revenue to the destination, in whole euros. Can be negative. |

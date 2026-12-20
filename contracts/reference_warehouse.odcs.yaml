@@ -28,8 +28,7 @@ schema:
     unique: true
     transformSourceObjects:
     - business_register.emtak_activities
-    transformDescription: Derived from business_register.emtak_activities.emtak, business_register.emtak_activities.emtak_version;
-      also the constant MD5(CAST(COALESCE(CAST('unknown' AS TEXT), '_dbt_utils_surrogate_key_null_') AS .
+    transformDescription: Derived from business_register.emtak_activities.emtak, business_register.emtak_activities.emtak_version.
     customProperties:
     - property: lineageKind
       value: derived
@@ -37,9 +36,6 @@ schema:
       value:
       - business_register.emtak_activities.emtak
       - business_register.emtak_activities.emtak_version
-    - property: constantValues
-      value:
-      - 'MD5(CAST(COALESCE(CAST(''unknown'' AS TEXT), ''_dbt_utils_surrogate_key_null_'') AS '
     quality:
     - type: library
       metric: nullValues
@@ -211,8 +207,7 @@ schema:
     unique: true
     transformSourceObjects:
     - business_register.company_states
-    transformDescription: Derived from business_register.company_states.ariregistri_kood, business_register.company_states.as_of_date;
-      also the constant MD5(CAST(COALESCE(CAST('unknown' AS TEXT), '_dbt_utils_surrogate_key_null_') AS .
+    transformDescription: Derived from business_register.company_states.ariregistri_kood, business_register.company_states.as_of_date.
     customProperties:
     - property: lineageKind
       value: derived
@@ -220,9 +215,6 @@ schema:
       value:
       - business_register.company_states.ariregistri_kood
       - business_register.company_states.as_of_date
-    - property: constantValues
-      value:
-      - 'MD5(CAST(COALESCE(CAST(''unknown'' AS TEXT), ''_dbt_utils_surrogate_key_null_'') AS '
     quality:
     - type: library
       metric: nullValues
@@ -549,8 +541,7 @@ schema:
     required: true
     transformSourceObjects:
     - business_register.company_states
-    transformDescription: Derived from business_register.company_states.ariregistri_kood, business_register.company_states.as_of_date;
-      also the constant COALESCE(1 = 1, FALSE).
+    transformDescription: Derived from business_register.company_states.ariregistri_kood, business_register.company_states.as_of_date.
     customProperties:
     - property: lineageKind
       value: derived
@@ -558,9 +549,6 @@ schema:
       value:
       - business_register.company_states.ariregistri_kood
       - business_register.company_states.as_of_date
-    - property: constantValues
-      value:
-      - COALESCE(1 = 1, FALSE)
     quality:
     - type: library
       metric: nullValues
@@ -721,17 +709,13 @@ schema:
     unique: true
     transformSourceObjects:
     - seed_sales_destinations
-    transformDescription: Derived from seed_sales_destinations.destination_code; also the constant MD5(CAST(COALESCE(CAST('unknown'
-      AS TEXT), '_dbt_utils_surrogate_key_null_') AS .
+    transformDescription: Derived from seed_sales_destinations.destination_code.
     customProperties:
     - property: lineageKind
       value: derived
     - property: sourceColumns
       value:
       - seed_sales_destinations.destination_code
-    - property: constantValues
-      value:
-      - 'MD5(CAST(COALESCE(CAST(''unknown'' AS TEXT), ''_dbt_utils_surrogate_key_null_'') AS '
     quality:
     - type: library
       metric: nullValues
@@ -1015,8 +999,7 @@ schema:
     required: true
     transformSourceObjects:
     - business_register.company_states
-    transformDescription: Derived from business_register.company_states.ariregistri_kood, business_register.company_states.as_of_date;
-      also the constant MD5(CAST(COALESCE(CAST('unknown' AS TEXT), '_dbt_utils_surrogate_key_null_') AS .
+    transformDescription: Derived from business_register.company_states.ariregistri_kood, business_register.company_states.as_of_date.
     customProperties:
     - property: lineageKind
       value: derived
@@ -1024,9 +1007,6 @@ schema:
       value:
       - business_register.company_states.ariregistri_kood
       - business_register.company_states.as_of_date
-    - property: constantValues
-      value:
-      - 'MD5(CAST(COALESCE(CAST(''unknown'' AS TEXT), ''_dbt_utils_surrogate_key_null_'') AS '
     relationships:
     - type: foreignKey
       to: dim_company.company_key
@@ -1230,8 +1210,7 @@ schema:
     required: true
     transformSourceObjects:
     - business_register.company_states
-    transformDescription: Derived from business_register.company_states.ariregistri_kood, business_register.company_states.as_of_date;
-      also the constant MD5(CAST(COALESCE(CAST('unknown' AS TEXT), '_dbt_utils_surrogate_key_null_') AS .
+    transformDescription: Derived from business_register.company_states.ariregistri_kood, business_register.company_states.as_of_date.
     customProperties:
     - property: lineageKind
       value: derived
@@ -1239,9 +1218,6 @@ schema:
       value:
       - business_register.company_states.ariregistri_kood
       - business_register.company_states.as_of_date
-    - property: constantValues
-      value:
-      - 'MD5(CAST(COALESCE(CAST(''unknown'' AS TEXT), ''_dbt_utils_surrogate_key_null_'') AS '
     relationships:
     - type: foreignKey
       to: dim_company.company_key
@@ -1408,8 +1384,7 @@ schema:
     required: true
     transformSourceObjects:
     - business_register.company_states
-    transformDescription: Derived from business_register.company_states.ariregistri_kood, business_register.company_states.as_of_date;
-      also the constant MD5(CAST(COALESCE(CAST('unknown' AS TEXT), '_dbt_utils_surrogate_key_null_') AS .
+    transformDescription: Derived from business_register.company_states.ariregistri_kood, business_register.company_states.as_of_date.
     customProperties:
     - property: lineageKind
       value: derived
@@ -1417,9 +1392,6 @@ schema:
       value:
       - business_register.company_states.ariregistri_kood
       - business_register.company_states.as_of_date
-    - property: constantValues
-      value:
-      - 'MD5(CAST(COALESCE(CAST(''unknown'' AS TEXT), ''_dbt_utils_surrogate_key_null_'') AS '
     relationships:
     - type: foreignKey
       to: dim_company.company_key

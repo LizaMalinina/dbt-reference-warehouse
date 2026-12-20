@@ -201,6 +201,9 @@ def main() -> int:
         return 2
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     project = Project(manifest)
+    if project.uncompiled:  # a manifest written by a partial dbt run holds the SQL of only some models
+        print(f"{len(project.uncompiled)} model(s) have no compiled SQL in the manifest: run `python run.py lineage`, or `dbt compile` first")
+        return 2
     version = str(yaml.safe_load((ROOT / "dbt_project.yml").read_text(encoding="utf-8")).get("version", "0.0.0"))
     contract = build(manifest, project, version)
     target = ROOT / "contracts" / f"{project.name}.odcs.yaml"
