@@ -1,0 +1,521 @@
+version: 2
+
+models:
+  - name: dim_company
+    description: >
+      Companies of the Estonian business register, as a Type 2 dimension. One
+      row per company and version. A new version starts when the status,
+      municipality, county or size category of a company changes. Facts join
+      to the version valid on the last day of the fiscal period. Name and legal
+      form are the current values on every version, because the register does
+      not publish their history.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: company_key
+        description: Surrogate key of the version, a hash of registry code and valid_from.
+        data_type: varchar(32)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - unique
+      - name: registry_code
+        description: Registry code, the natural key of a company. Repeats across versions.
+        data_type: varchar(20)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+      - name: company_name
+        description: Business name as registered on the extract date.
+        data_type: varchar(500)
+      - name: legal_form_code
+        description: Legal form code used by the register, for example OÜ.
+        data_type: varchar(10)
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('seed_legal_forms')
+                field: legal_form_code
+      - name: legal_form_name
+        description: English name of the legal form.
+        data_type: varchar(100)
+        data_tests:
+          - not_null
+      - name: status_code
+        description: Register status code during the version (R, L, N or K).
+        data_type: varchar(10)
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["R", "L", "N", "K"]
+      - name: status_name
+        description: English name of the register status during the version.
+        data_type: varchar(100)
+        data_tests:
+          - not_null
+      - name: municipality_name
+        description: Municipality of the registered address during the version; Unknown if not available.
+        data_type: varchar(200)
+        data_tests:
+          - not_null
+      - name: county_name
+        description: County of the registered address during the version; Unknown if not available.
+        data_type: varchar(200)
+        data_tests:
+          - not_null
+      - name: size_category_name
+        description: >
+          Size category under the Accounting Act during the version (Micro,
+          Small, Medium or Large), from the latest annual report; Not reported
+          before the first report.
+        data_type: varchar(50)
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Micro", "Small", "Medium", "Large", "Not reported"]
+      - name: first_registered_on
+        description: Date the company was first entered in the register.
+        data_type: date
+      - name: version_number
+        description: Sequence number of the version within the company, starting at 1.
+        data_type: integer
+        data_tests:
+          - not_null
+      - name: valid_from
+        description: First day the version is valid (inclusive); 1900-01-01 for a company's first version.
+        data_type: date
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+      - name: valid_to
+        description: Day the version stops being valid (exclusive); 9999-12-31 for the current version.
+        data_type: date
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+      - name: is_current
+        description: True for the latest version of each company.
+        data_type: "{{ 'bit' if target.type == 'fabric' else 'boolean' }}"
+        data_tests:
+          - not_null
+
+  - name: dim_date
+    description: Calendar dates. One row per day from 2018-01-01 to 2027-12-31.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: date_key
+        description: Key of the day as an integer in yyyymmdd form.
+        data_type: integer
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - unique
+      - name: date_day
+        description: The calendar date.
+        data_type: date
+        data_tests:
+          - not_null
+          - unique
+      - name: year_number
+        description: Calendar year.
+        data_type: integer
+        data_tests:
+          - not_null
+      - name: quarter_number
+        description: Calendar quarter, 1 to 4.
+        data_type: integer
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4]
+      - name: month_number
+        description: Calendar month, 1 to 12.
+        data_type: integer
+        data_tests:
+          - not_null
+      - name: month_name
+        description: English name of the month.
+        data_type: varchar(20)
+        data_tests:
+          - not_null
+      - name: day_of_month
+        description: Day of the month, 1 to 31.
+        data_type: integer
+        data_tests:
+          - not_null
+      - name: first_day_of_month
+        description: First day of the month the date falls in.
+        data_type: date
+        data_tests:
+          - not_null
+
+  - name: dim_activity
+    description: >
+      Economic activities of the Estonian classification EMTAK (the national
+      version of NACE). One row per classification version and activity code.
+      Codes of EMTAK 2008 and EMTAK 2025 are separate rows because the two
+      versions are not comparable code by code.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: activity_key
+        description: Surrogate key, a hash of classification version and activity code.
+        data_type: varchar(32)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - unique
+      - name: classification_version
+        description: Classification version the code belongs to.
+        data_type: varchar(20)
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["EMTAK 2008", "EMTAK 2025"]
+      - name: activity_code
+        description: Activity code, four or five digits.
+        data_type: varchar(10)
+        data_tests:
+          - not_null
+      - name: activity_name_et
+        description: Name of the activity in Estonian, as published.
+        data_type: varchar(500)
+        data_tests:
+          - not_null
+      - name: division_code
+        description: Two-digit division, the first two digits of the activity code.
+        data_type: varchar(2)
+        data_tests:
+          - not_null
+      - name: section_code
+        description: Section letter of the division within its classification version.
+        data_type: varchar(1)
+        data_tests:
+          - not_null
+      - name: section_name
+        description: English name of the section.
+        data_type: varchar(200)
+        data_tests:
+          - not_null
+
+  - name: dim_destination
+    description: >
+      Destinations of sales revenue as stated in annual reports. One row per
+      destination: a country, or one of two remainder groups that reports use
+      for unspecified countries.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: destination_key
+        description: Surrogate key, a hash of the destination code.
+        data_type: varchar(32)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - unique
+      - name: destination_code
+        description: ISO 3166-1 alpha-2 country code, or EU-OTHER / NON-EU-OTHER for a remainder group.
+        data_type: varchar(20)
+        data_tests:
+          - not_null
+          - unique
+      - name: destination_name
+        description: English name of the destination.
+        data_type: varchar(200)
+        data_tests:
+          - not_null
+      - name: destination_group
+        description: Domestic, European Union or Outside the European Union (membership as of 2026).
+        data_type: varchar(50)
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Domestic", "European Union", "Outside the European Union"]
+      - name: destination_type
+        description: Country, or Unspecified remainder for the remainder groups.
+        data_type: varchar(50)
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Country", "Unspecified remainder"]
+
+  - name: dim_report_profile
+    description: >
+      Junk dimension of low-cardinality annual report attributes. One row per
+      combination of consolidation status, audit status and reporting size
+      category that occurs in the data.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: report_profile_key
+        description: Surrogate key, a hash of the three attributes.
+        data_type: varchar(32)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - unique
+      - name: consolidation_status
+        description: Consolidated or Unconsolidated.
+        data_type: varchar(20)
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Consolidated", "Unconsolidated"]
+      - name: audit_status
+        description: Audited or Not audited.
+        data_type: varchar(20)
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Audited", "Not audited"]
+      - name: reporting_size_category_name
+        description: Size category the company chose to report under; Not reported if absent.
+        data_type: varchar(50)
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Micro", "Small", "Medium", "Large", "Not reported"]
+
+  - name: fct_annual_reports
+    description: >
+      Annual reports filed with the business register. Grain: one row per
+      filed annual report. Measures describe the fiscal period and how long
+      the company took to file.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: report_id
+        description: Identifier of the annual report in the register (degenerate dimension and primary key).
+        data_type: bigint
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - unique
+      - name: company_key
+        description: Company version valid on the last day of the fiscal period.
+        data_type: varchar(32)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: company_key
+      - name: report_profile_key
+        description: Combination of consolidation status, audit status and reporting size category.
+        data_type: varchar(32)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_report_profile')
+                field: report_profile_key
+      - name: period_end_date_key
+        description: Last day of the fiscal period.
+        data_type: integer
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: submitted_date_key
+        description: Day the report was filed.
+        data_type: integer
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: fiscal_year
+        description: Fiscal year the report covers, as stated by the register.
+        data_type: integer
+        data_tests:
+          - not_null
+      - name: fiscal_period_days
+        description: Length of the fiscal period in days, both end days included.
+        data_type: integer
+        data_tests:
+          - not_null
+      - name: days_to_submit
+        description: Days from the last day of the fiscal period to the filing date.
+        data_type: integer
+        data_tests:
+          - not_null
+
+  - name: fct_revenue_by_activity
+    description: >
+      Sales revenue of annual reports by economic activity. Grain: one row per
+      annual report and activity code. Revenue is additive across activities
+      and companies; do not add consolidated and unconsolidated reports of the
+      same group.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: revenue_by_activity_key
+        description: Surrogate primary key, a hash of report, classification version and activity code.
+        data_type: varchar(32)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - unique
+      - name: report_id
+        description: Identifier of the annual report (degenerate dimension).
+        data_type: bigint
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_annual_reports')
+                field: report_id
+      - name: company_key
+        description: Company version valid on the last day of the fiscal period.
+        data_type: varchar(32)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: company_key
+      - name: activity_key
+        description: Economic activity the revenue is allocated to.
+        data_type: varchar(32)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_activity')
+                field: activity_key
+      - name: period_end_date_key
+        description: Last day of the fiscal period.
+        data_type: integer
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: activity_role
+        description: Main activity or Secondary activity of the report.
+        data_type: varchar(20)
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Main activity", "Secondary activity"]
+      - name: revenue_eur
+        description: Sales revenue allocated to the activity, in whole euros. Can be negative.
+        data_type: bigint
+        data_tests:
+          - not_null
+
+  - name: fct_revenue_by_destination
+    description: >
+      Sales revenue of annual reports by destination. Grain: one row per
+      annual report and destination. Only reports that state a geographical
+      split appear. Revenue is additive across destinations and companies.
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: revenue_by_destination_key
+        description: Surrogate primary key, a hash of report and destination code.
+        data_type: varchar(32)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - unique
+      - name: report_id
+        description: Identifier of the annual report (degenerate dimension).
+        data_type: bigint
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_annual_reports')
+                field: report_id
+      - name: company_key
+        description: Company version valid on the last day of the fiscal period.
+        data_type: varchar(32)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: company_key
+      - name: destination_key
+        description: Country or remainder group the revenue was earned in.
+        data_type: varchar(32)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_destination')
+                field: destination_key
+      - name: period_end_date_key
+        description: Last day of the fiscal period.
+        data_type: integer
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+      - name: revenue_eur
+        description: Sales revenue to the destination, in whole euros. Can be negative.
+        data_type: bigint
+        data_tests:
+          - not_null
