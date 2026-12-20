@@ -23,7 +23,7 @@ joined as (
         revenue_by_activity.classification_version,
         revenue_by_activity.activity_code,
         case
-            when revenue_by_activity.is_main_activity then 'Main activity'
+            when {{ is_true('revenue_by_activity.is_main_activity') }} then 'Main activity'
             else 'Secondary activity'
         end as activity_role,
         revenue_by_activity.revenue_eur

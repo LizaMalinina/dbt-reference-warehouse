@@ -34,11 +34,11 @@ measured as (
         submitted_on,
         selected_size_category_name_et,
         case
-            when is_consolidated then 'Consolidated'
+            when {{ is_true('is_consolidated') }} then 'Consolidated'
             else 'Unconsolidated'
         end as consolidation_status,
         case
-            when is_audited then 'Audited'
+            when {{ is_true('is_audited') }} then 'Audited'
             else 'Not audited'
         end as audit_status,
         -- The datediff macro expands to one long line on DuckDB, hence the noqa.

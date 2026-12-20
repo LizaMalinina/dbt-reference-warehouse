@@ -23,7 +23,7 @@ per_company as (
 
     select
         registry_code,
-        sum(case when is_current then 1 else 0 end) as current_versions,
+        sum(case when {{ is_true('is_current') }} then 1 else 0 end) as current_versions,
         sum(
             case
                 when valid_from >= valid_to then 1

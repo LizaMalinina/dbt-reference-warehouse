@@ -63,6 +63,17 @@ models:
           - not_null
           - unique
 
+  - name: int_date_spine
+    description: >
+      One row per calendar day between the date_spine_start and date_spine_end
+      variables (end exclusive). Feeds dim_date.
+    columns:
+      - name: date_day
+        description: The calendar day.
+        data_tests:
+          - not_null
+          - unique
+
 unit_tests:
   - name: report_joins_company_version_valid_at_period_end
     description: >

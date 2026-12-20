@@ -43,3 +43,17 @@
 {% macro fabric__quarter_of_year(column_name) -%}
     datepart(quarter, {{ column_name }})
 {%- endmacro %}
+
+
+{# Use a boolean column as a condition. T-SQL needs a comparison on a bit. #}
+{% macro is_true(column_name) -%}
+    {{ return(adapter.dispatch('is_true')(column_name)) }}
+{%- endmacro %}
+
+{% macro default__is_true(column_name) -%}
+    {{ column_name }}
+{%- endmacro %}
+
+{% macro fabric__is_true(column_name) -%}
+    {{ column_name }} = 1
+{%- endmacro %}
