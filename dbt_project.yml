@@ -16,9 +16,9 @@ flags:
   duckdb_float_as_double: true
 
 vars:
-  # First and last day of dim_date.
+  # First day of dim_date. It ends two years after the current year; set
+  # date_spine_end (exclusive, yyyy-mm-dd) to fix the end instead.
   date_spine_start: "2018-01-01"
-  date_spine_end: "2028-01-01"
   # A Type 2 version that is the first one seen for a company is treated as
   # valid from this date, so that earlier facts still find a version.
   open_start_date: "1900-01-01"

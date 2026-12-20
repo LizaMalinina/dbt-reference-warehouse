@@ -20,8 +20,8 @@ python run.py build
 
 `python run.py build` installs the dbt packages, loads `data/raw` into
 `warehouse.duckdb`, replays eight company deliveries through the snapshot and
-runs every seed, model and test. It takes about one minute and ends with
-`PASS=195 WARN=1 ERROR=0`. The one warning is intended, see
+runs every seed, model and test, then runs the incremental fact a second time.
+It takes about one minute; the main run ends with `PASS=201 WARN=1 ERROR=0`. The one warning is intended, see
 [Known limits](#known-limits).
 
 Other commands:
@@ -101,11 +101,11 @@ erDiagram
 | `fct_annual_reports` (incremental) | one row per filed annual report | 10,344 |
 | `fct_revenue_by_activity` | one row per annual report and activity code | 10,610 |
 | `fct_revenue_by_destination` | one row per annual report and destination | 5,741 |
-| `dim_company` (Type 2) | one row per company and version, plus the unknown company | 4,244 |
+| `dim_company` (Type 2) | one row per company and version, plus the unknown company | 4,196 |
 | `dim_activity` | one row per classification version and activity code, plus the unknown activity | 2,122 |
 | `dim_destination` | one row per country or remainder group, plus the unknown destination | 93 |
 | `dim_report_profile` (junk dimension) | one row per combination of report attributes | 13 |
-| `dim_date` | one row per day, 2018 to 2027 | 3,652 |
+| `dim_date` | one row per day, from 2018 to the end of the year after the current one | 3,652 |
 
 `dim_company`, `dim_date` and `report_id` are shared by all three facts.
 
@@ -130,14 +130,16 @@ data/raw/*.csv ──load──> raw.*  (text columns, publisher's Estonian name
 
 The source table `raw.company_states` holds the current state of each company
 and is replaced on every delivery. `dbt snapshot` compares each delivery with
-the previous one and writes a new version when status, municipality, county or
-size category changed. `int_company_versions` turns the snapshot into
-dimension rows with a closed interval (`valid_from` inclusive, `valid_to`
+the previous one and writes a new version when name, legal form, status,
+municipality, county or size category changed (in this extract only the last
+four ever do, see Known limits). `int_company_versions` turns the snapshot into
+dimension rows with a half-open interval (`valid_from` inclusive, `valid_to`
 exclusive) and a surrogate key. Facts join to the version that was valid on the
 last day of the fiscal period, so a report for 2021 is attributed to the size
 category and county the company had at the end of 2021, not today's.
 
-1,417 of the 2,374 companies have more than one version.
+Versions that become identical after cleaning are merged. 1,397 of the 2,374
+companies have more than one version.
 
 ### Missing dimension members and incremental loading
 
@@ -148,9 +150,12 @@ or destination is missing is kept and visible instead of being dropped by an
 inner join. In this extract no fact row uses it; the unit test on
 `int_annual_reports` covers the case.
 
-`fct_annual_reports` is built incrementally. A run loads the reports filed on
-or after the latest filing date already in the table, and `unique_key` makes
-reloading that day idempotent. Running it twice leaves 10,344 rows.
+`fct_annual_reports` is built incrementally. A run loads every report that is
+not in the table yet, whenever it was filed, and reloads reports that were
+loaded before their company was known. A filing date is not used as a
+watermark, because a report can arrive with an earlier date than one already
+loaded. `run.py build` runs the model twice so that the incremental branch is
+exercised; the second run adds no rows.
 
 ## Data
 
@@ -186,10 +191,11 @@ The full list is in [docs/standards.md](docs/standards.md). In short:
 | Only staging reads sources; no mart selects from a source | `scripts/check_standards.py` (L01, L02), dbt-project-evaluator |
 | Every model documented; every mart column described and typed | `scripts/check_standards.py` (D01, D02), dbt-project-evaluator |
 | Every fact states its grain | `scripts/check_standards.py` (D03) |
-| Marts have enforced contracts | `scripts/check_standards.py` (C01), dbt at build time |
-| `unique` + `not_null` on primary keys, `relationships` on fact foreign keys | `scripts/check_standards.py` (K01, K02), dbt-project-evaluator |
+| Marts have enforced contracts and are tables | `scripts/check_standards.py` (C01, M01), dbt at build time |
+| Dependencies point one way; nothing reads a mart | `scripts/check_standards.py` (L04) |
+| `unique` + `not_null` on primary keys, `relationships` on fact foreign keys, all at severity error | `scripts/check_standards.py` (K01, K02), dbt-project-evaluator |
 | SQL style, including no `::` casts | sqlfluff (`.sqlfluff`) |
-| Business rules | singular tests in `tests/singular/`, one unit test |
+| Completeness, conformance, reconciliation, business rules | singular tests in `tests/singular/`, two unit tests |
 
 Where they run:
 
@@ -229,15 +235,21 @@ Register under CC BY 4.0, see [Data](#data).
   fiscal year ending mid-year joins to the version from the previous year end.
 - **Survivorship.** Companies deleted from the register before the download
   date are not in the general data file and therefore not in the extract.
-- **Unknown locations.** 576 company versions have municipality and county
+- **Unknown locations.** 557 company versions have municipality and county
   `Unknown`, because no annual report had stated an address by then.
 - **One intended warning.** For 189 reports the revenue by destination and the
   revenue by activity differ by more than one euro in the published data.
   `warn_destination_revenue_differs_from_activity_revenue` reports this
   without failing the build.
 - **Incremental fact and Type 2.** `fct_annual_reports` keeps the company
-  version it was loaded with. A later correction of the company history only
-  reaches old rows through `dbt build --full-refresh`.
+  version it was loaded with, except for rows on the unknown company, which
+  are reloaded. Any other correction of the company history only reaches old
+  rows through `dbt build --full-refresh`.
+- **As-of counts.** A company's first version is valid from 1900-01-01, so a
+  count of companies as of a date must also filter on `first_registered_on`.
+- **The landing zone keeps no history.** `raw.company_states` is replaced per
+  delivery and has no load timestamp; the snapshot is the only history, and
+  `run.py build` rebuilds it from the delivery files every time.
 - **EU membership** in `dim_destination` is as of 2026 and not time-dependent.
 - **Fabric target is untested** (#5); only `dbt parse` has been run against
   the adapter. See [docs/fabric-target.md](docs/fabric-target.md).

@@ -35,15 +35,17 @@ manifest gives the same result, so it can gate a pull request.
 | N02 | name prefix matches the layer: `stg_`, `int_`, `dim_` / `fct_` | rename the model |
 | N03 | staging models are named `stg_<source>__<entity>` | rename |
 | N04 | mart column names are snake_case | alias the column |
-| L01 | only staging models select from a source | add a staging model and `ref()` it |
-| L02 | a staging model reads exactly one source table or snapshot and no model | move the join to an intermediate model |
+| L01 | only staging models select from a source or snapshot | add a staging model and `ref()` it |
+| L02 | a staging model reads exactly one source table or snapshot and nothing else | move the join to an intermediate model |
 | L03 | facts are built from intermediate models, not directly from staging | add an intermediate model |
+| L04 | nothing selects from a mart | share the logic in an intermediate model |
+| M01 | staging and intermediate are views, marts are tables or incremental | change the materialisation |
 | D01 | every model has a description | describe it |
 | D02 | every mart column has a description and a data type | fill in the YAML |
-| D03 | every fact description states its grain (`Grain: ...`) | state it |
+| D03 | every fact description states its grain as `Grain: one row per ...` | state it |
 | C01 | every mart enforces a contract | `contract: {enforced: true}` |
-| K01 | the first column of a mart is its primary key with `unique` and `not_null` tests | add the tests |
-| K02 | every other `*_key` column of a fact has `not_null` and `relationships` tests | add the tests |
+| K01 | the first column of a mart is its primary key with `unique` and `not_null` tests at severity error | add the tests |
+| K02 | every other `*_key` column of a fact has `not_null` and `relationships` tests at severity error | add the tests |
 
 ## Adding it to a project
 

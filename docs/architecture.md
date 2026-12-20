@@ -47,3 +47,13 @@ Known leaks, stated rather than hidden:
   not in every engine.
 - `.sqlfluff` lints with the DuckDB dialect.
 - `run.py` only knows the DuckDB landing adapter.
+- The contract type of `is_current` is chosen by `target.type` inside the YAML,
+  and one unit test expects a literal MD5 value.
+- Bronze keeps no history: `raw.company_states` is replaced per delivery and
+  carries no load timestamp or file name, so the snapshot in silver is the only
+  history. A production landing zone would append deliveries with load
+  metadata and give the snapshot a view of the latest one.
+- Dimension logic sits in two layers: `dim_company` passes through an
+  intermediate model that owns its key and unknown member, while
+  `dim_activity` and `dim_destination` derive theirs in marts, and the key
+  formula is repeated in the intermediate models that feed the facts.

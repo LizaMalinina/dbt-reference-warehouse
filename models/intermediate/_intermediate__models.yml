@@ -75,6 +75,34 @@ models:
           - unique
 
 unit_tests:
+  - name: company_versions_are_collapsed_bounded_and_keep_an_unknown_member
+    description: >
+      Two snapshot versions that differ only in the spelling of the capital
+      become one. The first version starts at 1900-01-01, the last one is
+      current, and the unknown company is always present.
+    model: int_company_versions
+    given:
+      - input: ref('stg_business_register__company_states')
+        rows:
+          - {company_state_id: "a", registry_code: "100", company_name: "Alfa", legal_form_code: "OÜ", status_code: "R", municipality_name: "Tallinn", county_name: "Harju maakond", size_category_name_et: "Mikroettevõtja", observed_from: "2020-12-31", observed_to: "2021-12-31"}
+          - {company_state_id: "b", registry_code: "100", company_name: "Alfa", legal_form_code: "OÜ", status_code: "R", municipality_name: "Tallinna linn", county_name: "Harju maakond", size_category_name_et: "Mikroettevõtja", observed_from: "2021-12-31", observed_to: "2022-12-31"}
+          - {company_state_id: "c", registry_code: "100", company_name: "Alfa", legal_form_code: "OÜ", status_code: "R", municipality_name: "Tartu linn", county_name: "Tartu maakond", size_category_name_et: "Väikeettevõtja", observed_from: "2022-12-31", observed_to: null}
+      - input: ref('seed_legal_forms')
+        rows:
+          - {legal_form_code: "OÜ", legal_form_name: "Private limited company"}
+      - input: ref('seed_company_statuses')
+        rows:
+          - {status_code: "R", status_name: "Entered in the register"}
+      - input: ref('seed_size_categories')
+        rows:
+          - {size_category_name_et: "Mikroettevõtja", size_category_name: "Micro"}
+          - {size_category_name_et: "Väikeettevõtja", size_category_name: "Small"}
+    expect:
+      rows:
+        - {registry_code: "100", version_number: 1, municipality_name: "Tallinn", county_name: "Harju county", size_category_name: "Micro", valid_from: "1900-01-01", valid_to: "2022-12-31", is_current: false}
+        - {registry_code: "100", version_number: 2, municipality_name: "Tartu linn", county_name: "Tartu county", size_category_name: "Small", valid_from: "2022-12-31", valid_to: "9999-12-31", is_current: true}
+        - {registry_code: "-1", version_number: 1, municipality_name: "Unknown", county_name: "Unknown", size_category_name: "Not reported", valid_from: "1900-01-01", valid_to: "9999-12-31", is_current: true}
+
   - name: report_joins_company_version_valid_at_period_end
     description: >
       A report must pick the company version that was valid on the last day of

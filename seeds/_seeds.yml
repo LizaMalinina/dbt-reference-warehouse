@@ -77,8 +77,9 @@ seeds:
     description: >
       Maps the Estonian destination names used in annual reports to ISO 3166-1
       alpha-2 codes, English names and a grouping. European Union membership is
-      as of 2026. Maintained by hand; a staging test fails when a delivery
-      contains a name that is missing here.
+      as of 2026. Maintained by hand; a staging test warns when a delivery
+      contains a name that is missing here, and such revenue is kept under
+      the unknown destination.
     columns:
       - name: destination_name_et
         description: Destination name as published, in Estonian.

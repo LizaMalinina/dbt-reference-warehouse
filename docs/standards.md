@@ -1,19 +1,22 @@
 # Modelling standards
 
-Every rule below is checked by a tool. A rule that no tool checks is not listed
-here. `python run.py check` runs all of them; CI runs the same command on every
-pull request and fails on any breach.
+Every rule in the tables under "Rules and where they are enforced" is checked
+by a tool. `python run.py check` runs all of them; CI runs the same command on
+every pull request and fails on any breach. What tools cannot check is listed
+separately under "Left to review".
 
 ## Layers
 
 | Layer | Folder | Prefix | Materialised as | May read from |
 |---|---|---|---|---|
-| Staging | `models/staging/<source>/` | `stg_<source>__<entity>` | view | exactly one source table or snapshot |
+| Staging | `models/staging/<source>/` | `stg_<source>__<entity>` | view | exactly one source table or snapshot, nothing else |
 | Intermediate | `models/intermediate/` | `int_` | view | staging, intermediate, seeds |
-| Marts | `models/marts/` | `dim_`, `fct_` | table with enforced contract | intermediate, seeds; dimensions may read staging |
+| Marts | `models/marts/` | `dim_`, `fct_` | table or incremental, with enforced contract | intermediate, seeds; dimensions may read staging |
 
 Staging renames and types columns and does nothing else. Joins, filters,
-de-duplication and derived values belong in intermediate models.
+de-duplication and derived values belong in intermediate models. The checker
+enforces the part of this that shows in the dependency graph (L02); the rest
+is under "Left to review".
 
 ## Rules and where they are enforced
 
@@ -25,15 +28,17 @@ de-duplication and derived values belong in intermediate models.
 | N02 | The model name prefix matches its layer (`stg_`, `int_`, `dim_` / `fct_`). |
 | N03 | Staging models are named `stg_<source>__<entity>`. |
 | N04 | Mart column names are snake_case. |
-| L01 | Only staging models select from a source. |
-| L02 | A staging model reads exactly one source table or snapshot and no other model. |
+| L01 | Only staging models select from a source or a snapshot. |
+| L02 | A staging model reads exactly one source table or snapshot and nothing else: no model, no seed. |
 | L03 | Facts are built from intermediate models, not directly from staging. |
+| L04 | Nothing selects from a mart: not an intermediate model, and not another mart. |
+| M01 | Staging and intermediate models are views; marts are tables or incremental. |
 | D01 | Every model has a description. |
 | D02 | Every mart column has a description and a data type. |
-| D03 | Every fact description states its grain (`Grain: ...`). |
+| D03 | Every fact description states its grain as `Grain: one row per ...`. |
 | C01 | Every mart enforces a model contract. |
-| K01 | The first column of a mart is its primary key and has `unique` and `not_null` tests. |
-| K02 | Every other `*_key` column of a fact has `not_null` and `relationships` tests. |
+| K01 | The first column of a mart is its primary key and has `unique` and `not_null` tests with severity `error`. |
+| K02 | Every other `*_key` column of a fact has `not_null` and `relationships` tests with severity `error`. |
 
 The checker has its own tests: `scripts/test_check_standards.py` breaks a
 compliant manifest one rule at a time and asserts that exactly that rule
@@ -88,6 +93,18 @@ shows up in code review.
   starts with `warn_` has severity `warn` and reports a known data quality
   problem without failing the build
 - one unit test for the point-in-time join in `int_annual_reports`
+
+## Left to review
+
+No tool checks these. A reviewer does.
+
+- A staging model only renames and types: no `where`, no expressions beyond
+  casts. The graph shows a join (L02), not a filter.
+- A grain statement is true, and a description is useful.
+- `accepted_values` on code and status columns.
+- A test whose name starts with `warn_` is the only kind allowed to warn.
+- K01 trusts that the first declared column is the primary key, and K02 only
+  sees columns named `*_key`.
 
 ## Where the checks run
 

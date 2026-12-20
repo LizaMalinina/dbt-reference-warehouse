@@ -13,6 +13,7 @@ Each command exits non-zero on the first failure, so it can be used in CI.
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -81,6 +82,10 @@ def build() -> None:
         EXCEPTIONS_SEED,
     )
 
+    # The first build creates the incremental fact from nothing. Run it once
+    # more so that its incremental branch and its tests are exercised too.
+    dbt("build", "--select", "fct_annual_reports")
+
 
 def run_step(title: str, command: list[str]) -> bool:
     print(f"\n== {title}", flush=True)
@@ -128,6 +133,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("command", choices=["build", "check", "docs"])
     command = parser.parse_args().command
+    os.chdir(ROOT)  # relative paths in the profile and the loader resolve from the repository
     {"build": build, "check": check, "docs": docs}[command]()
 
 
