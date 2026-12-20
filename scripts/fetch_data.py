@@ -366,7 +366,9 @@ def main() -> int:
         "activity_codes_without_name": [list(key) for key in missing],
     }
     (out / "extract_manifest.json").write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+        newline="\n",
     )
     print(json.dumps(counts, indent=2))
     print(f"activity codes used in the extract without a name: {len(missing)}")
