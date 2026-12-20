@@ -1,0 +1,33 @@
+# Install once with `pre-commit install`. The local hooks use the active
+# virtual environment (pip install -r requirements.txt) and need `dbt deps`
+# to have been run, which `python run.py build` does.
+# data/raw holds the extract exactly as fetched; hooks must not rewrite it.
+exclude: ^data/raw/
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=2000"]
+
+  - repo: local
+    hooks:
+      - id: sqlfluff-lint
+        name: sqlfluff lint (dbt templater)
+        entry: python -m sqlfluff lint
+        language: system
+        files: ^(models|tests)/.*\.sql$
+        # One process at a time: the dbt templater opens the DuckDB file.
+        require_serial: true
+
+      - id: dbt-standards
+        name: dbt naming, layering and documentation standards
+        entry: python scripts/check_standards.py --parse
+        language: system
+        pass_filenames: false
+        files: ^(models|snapshots|seeds|tests|macros)/|^dbt_project\.yml$

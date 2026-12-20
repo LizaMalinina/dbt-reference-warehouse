@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt
+
+      # Lint, dbt-project-evaluator and the custom standards checks.
+      # Any breach fails the job.
+      - name: Standards
+        run: python run.py check
+
+      # Load the extract, replay the snapshot, build every model and run every
+      # test. Runs even when the standards step failed, so that a pull request
+      # shows all problems at once.
+      - name: Build and test
+        if: ${{ !cancelled() }}
+        run: python run.py build
+
+      - name: Generate docs
+        run: python run.py docs
