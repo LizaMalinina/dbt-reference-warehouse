@@ -1,0 +1,139 @@
+"""Build and check the reference warehouse.
+
+    python run.py build    install dbt packages, load data/raw into DuckDB,
+                           replay the company deliveries through the snapshot,
+                           then run every model, seed and test
+    python run.py check    lint the SQL, run dbt-project-evaluator and the
+                           custom standards checks
+    python run.py docs     generate the dbt documentation site
+
+Each command exits non-zero on the first failure, so it can be used in CI.
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+RAW = ROOT / "data" / "raw"
+DATABASE = ROOT / "warehouse.duckdb"
+
+# Raw tables that are loaded once. company_states is loaded once per delivery.
+STATIC_TABLES = [
+    "annual_reports",
+    "report_revenue_by_activity",
+    "report_revenue_by_country",
+    "emtak_activities",
+]
+EVALUATOR = "package:dbt_project_evaluator"
+EXCEPTIONS_SEED = "dbt_project_evaluator_exceptions"
+
+
+def dbt(*args: str) -> None:
+    """Run one dbt command in this process and stop on failure."""
+    from dbt.cli.main import dbtRunner
+
+    print(f"\n$ dbt {' '.join(args)}", flush=True)
+    result = dbtRunner().invoke([*args, "--project-dir", str(ROOT), "--profiles-dir", str(ROOT)])
+    if not result.success:
+        sys.exit(f"FAILED: dbt {' '.join(args)}")
+
+
+def load(table_name: str, path: Path) -> None:
+    relative = path.relative_to(ROOT).as_posix()
+    dbt(
+        "run-operation",
+        "load_raw_table",
+        "--args",
+        f"{{table_name: {table_name}, file_path: {relative}}}",
+    )
+
+
+def build() -> None:
+    # Start from an empty database so that the snapshot replay is repeatable.
+    for leftover in (DATABASE, DATABASE.with_suffix(".duckdb.wal")):
+        leftover.unlink(missing_ok=True)
+
+    dbt("deps")
+
+    # Replay the deliveries in date order. Each one replaces the source table,
+    # exactly as a daily full load would, and the snapshot records what changed.
+    deliveries = sorted((RAW / "company_states").glob("company_states_*.csv"))
+    if not deliveries:
+        sys.exit(f"no company_states deliveries found in {RAW / 'company_states'}")
+    for delivery in deliveries:
+        load("company_states", delivery)
+        dbt("snapshot")
+
+    for table_name in STATIC_TABLES:
+        load(table_name, RAW / f"{table_name}.csv")
+
+    # Everything except the snapshot (already current) and the project
+    # evaluator (run by `check`).
+    dbt(
+        "build",
+        "--exclude",
+        "resource_type:snapshot",
+        EVALUATOR,
+        EXCEPTIONS_SEED,
+    )
+
+
+def run_step(title: str, command: list[str]) -> bool:
+    print(f"\n== {title}\n$ {' '.join(command)}", flush=True)
+    return subprocess.run(command, cwd=ROOT, check=False).returncode == 0
+
+
+def check() -> None:
+    if not DATABASE.exists():
+        sys.exit("warehouse.duckdb not found: run `python run.py build` first")
+    python = sys.executable
+    results = {
+        "sqlfluff lint": run_step(
+            "SQL lint (sqlfluff)",
+            [python, "-m", "sqlfluff", "lint", "models", "tests"],
+        ),
+        "dbt-project-evaluator": run_step(
+            "Project structure (dbt-project-evaluator)",
+            [
+                python,
+                "-m",
+                "dbt.cli.main",
+                "build",
+                "--select",
+                EVALUATOR,
+                EXCEPTIONS_SEED,
+                "--project-dir",
+                str(ROOT),
+                "--profiles-dir",
+                str(ROOT),
+            ],
+        ),
+        "custom standards": run_step(
+            "Naming, layering and documentation rules (scripts/check_standards.py)",
+            [python, "scripts/check_standards.py"],
+        ),
+    }
+    print("\n== Summary")
+    for name, passed in results.items():
+        print(f"  {'PASS' if passed else 'FAIL'}  {name}")
+    if not all(results.values()):
+        sys.exit(1)
+
+
+def docs() -> None:
+    dbt("docs", "generate")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    parser.add_argument("command", choices=["build", "check", "docs"])
+    command = parser.parse_args().command
+    {"build": build, "check": check, "docs": docs}[command]()
+
+
+if __name__ == "__main__":
+    main()
