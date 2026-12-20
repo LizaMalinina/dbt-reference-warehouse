@@ -187,6 +187,12 @@ Where they run:
 [docs/standards-breach-demo.md](docs/standards-breach-demo.md) shows a breach
 (branch `demo/standards-breach`) and the failure output it produces.
 
+## Licence
+
+The code is under the MIT licence, see [LICENSE](LICENSE). The data in
+`data/raw` is not covered by it: it is open data of the Estonian e-Business
+Register under CC BY 4.0, see [Data](#data).
+
 ## Other documents
 
 - [docs/adr/0001-platform-choice.md](docs/adr/0001-platform-choice.md): choosing between Fabric, Snowflake, Databricks and PostgreSQL.
