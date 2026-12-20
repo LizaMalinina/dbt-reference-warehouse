@@ -188,6 +188,7 @@ def test_every_documented_rule_has_a_case():
     documented = set()
     for line in (Path(__file__).resolve().parent.parent / "docs" / "standards.md").read_text(encoding="utf-8").splitlines():
         cells = [c.strip() for c in line.split("|")]
+        # T rules belong to scripts/column_lineage.py and are tested in test_column_lineage.py
         if len(cells) > 2 and len(cells[1]) == 3 and cells[1][0] in "NLDCKM" and cells[1][1:].isdigit():
             documented.add(cells[1])
     assert documented == {rule for rule, _fn in CASES}

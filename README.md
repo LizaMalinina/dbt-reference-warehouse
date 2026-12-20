@@ -28,7 +28,8 @@ Other commands:
 
 | Command | What it does |
 |---|---|
-| `python run.py check` | sqlfluff, dbt-project-evaluator, the custom standards checks and the checker's own tests |
+| `python run.py check` | sqlfluff, dbt-project-evaluator, the custom standards checks, their own tests, and the column lineage check |
+| `python run.py lineage` | compiles the models and rewrites `target/column_lineage.json` and `docs/data-dictionary.md` |
 | `python run.py docs` | generates the dbt docs site in `target/` (`dbt docs serve` to browse) |
 | `pre-commit install` | runs lint and standards checks before each commit |
 
@@ -157,6 +158,38 @@ watermark, because a report can arrive with an earlier date than one already
 loaded. `run.py build` runs the model twice so that the incremental branch is
 exercised; the second run adds no rows.
 
+## Column lineage and data dictionary
+
+`scripts/column_lineage.py` traces every column back to the source and seed
+columns it is computed from. It parses the compiled SQL of each model, follows
+the column through CTEs, joins and unions to the relations the model selects
+from, and repeats that for every model in dependency order. It queries no
+database and infers nothing from names. A column it cannot trace is reported as
+unresolved.
+
+```
+python scripts/column_lineage.py --upstream fct_annual_reports.days_to_submit
+fct_annual_reports.days_to_submit: derived
+  directly from int_annual_reports.days_to_submit
+  source column  business_register.annual_reports.esitatud_kpv
+  source column  business_register.annual_reports.period_end
+
+python scripts/column_lineage.py --impact business_register.annual_reports.esitatud_kpv
+6 column(s) depend on business_register.annual_reports.esitatud_kpv:
+  fct_annual_reports.days_to_submit
+  fct_annual_reports.submitted_date_key
+  ...
+```
+
+[docs/data-dictionary.md](docs/data-dictionary.md) is generated from it: every
+mart column with its type, description and the source columns it is made from.
+`python run.py check` fails when that file is out of date or when a mart column
+cannot be traced, so the dictionary cannot drift from the SQL.
+
+What it does not do: columns that only decide which rows are joined or kept
+(join keys, filters) are not part of a column's lineage, and the columns a
+snapshot adds are traced from its configuration, not from SQL.
+
 ## Data
 
 | | |
@@ -195,6 +228,7 @@ The full list is in [docs/standards.md](docs/standards.md). In short:
 | Dependencies point one way; nothing reads a mart | `scripts/check_standards.py` (L04) |
 | `unique` + `not_null` on primary keys, `relationships` on fact foreign keys, all at severity error | `scripts/check_standards.py` (K01, K02), dbt-project-evaluator |
 | SQL style, including no `::` casts | sqlfluff (`.sqlfluff`) |
+| Every mart column traces to source columns; the data dictionary is current | `scripts/column_lineage.py --check` |
 | Completeness, conformance, reconciliation, business rules | singular tests in `tests/singular/`, two unit tests |
 
 Where they run:

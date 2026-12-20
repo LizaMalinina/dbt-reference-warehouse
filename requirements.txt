@@ -5,3 +5,4 @@ sqlfluff==4.6.1
 sqlfluff-templater-dbt==4.6.1
 pre-commit==4.7.0
 pytest==9.2.0
+sqlglot==30.41.0

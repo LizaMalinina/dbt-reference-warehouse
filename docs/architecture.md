@@ -32,6 +32,10 @@ specific sits in an adapter that can be swapped.
 | What consumers may rely on | model contracts in `models/marts/_marts__models.yml` | DuckDB tables in schema `marts` | the same contracts on another engine |
 | Orchestration | the order: land, snapshot, build | `run.py` | a scheduler running the same three steps |
 
+The same ports are what column lineage walks: it starts at the mart contracts,
+follows the compiled SQL of the core, and stops at the source definitions and
+seeds (`scripts/column_lineage.py`).
+
 What keeps the core clean, and which tool enforces it:
 
 - No model outside staging reads a source (custom check L01, dbt-project-evaluator).
