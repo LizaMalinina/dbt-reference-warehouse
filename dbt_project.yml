@@ -39,12 +39,6 @@ models:
         enforced: true
   dbt_project_evaluator:
     +schema: project_evaluator
-    marts:
-      tests:
-        # The sources are static open data files with no load timestamp, so a
-        # freshness check has nothing to measure. See docs/standards.md.
-        fct_sources_without_freshness:
-          +enabled: false
 
 seeds:
   reference_warehouse:

@@ -3,11 +3,10 @@ version: 2
 snapshots:
   - name: snap_business_register__company_states
     description: >
-      Type 2 history of company_states. The source table holds only the latest
-      delivery, so this snapshot is the only place past states are kept. A new
-      version is written when any of the checked columns changes; the version
-      is dated with the as-of date of the delivery that first showed the change.
-    relation: source('business_register', 'company_states')
+      Type 2 history of company_states. Each run reads the latest delivery in
+      the landing table. A new version is written when any of the checked
+      columns changes; the version is dated with the as-of date of the delivery
+      that first showed the change.
     config:
       unique_key: ariregistri_kood
       strategy: check

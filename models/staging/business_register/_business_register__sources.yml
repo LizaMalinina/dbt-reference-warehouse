@@ -7,23 +7,33 @@ sources:
       schema. Column names are the publisher's (Estonian). A sampled extract is
       kept in data/raw; scripts/fetch_data.py documents how it was produced.
     schema: raw
+    # Every landed row carries the time it was landed, so the age of each table
+    # can be checked with `dbt source freshness`.
+    config:
+      loaded_at_field: _loaded_at
+      freshness:
+        warn_after: {count: 7, period: day}
     tables:
       - name: company_states
         description: >
-          Current state of each company, one row per company. The table is
-          replaced on every delivery, so it holds one as-of date at a time;
-          history is kept by the snapshot built on it. For past dates the
-          deliveries are rebuilt from dated register records (see the README).
+          State of each company as delivered, one row per company and
+          delivery. Deliveries are appended and never changed, so the table
+          holds every as-of date that was landed; the snapshot reads the
+          latest one. For past dates the deliveries are rebuilt from dated
+          register records (see the README).
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [as_of_date, ariregistri_kood]
         columns:
           - name: as_of_date
             description: Date the delivered state refers to (yyyy-mm-dd).
             data_tests:
               - not_null
           - name: ariregistri_kood
-            description: Registry code, the register's identifier of a legal entity.
+            description: Registry code, the register's identifier of a legal entity. Repeats across deliveries.
             data_tests:
               - not_null
-              - unique
           - name: nimi
             description: Business name.
           - name: oiguslik_vorm
@@ -42,6 +52,14 @@ sources:
             description: County of the registered address, in Estonian.
           - name: size_category
             description: Size category from the latest annual report, in Estonian.
+          - name: _loaded_at
+            description: Time the row was landed, set by the loader.
+            data_tests:
+              - not_null
+          - name: _source_file
+            description: Name of the file the row was landed from, set by the loader.
+            data_tests:
+              - not_null
 
       - name: annual_reports
         description: General data of filed annual reports, one row per report.
@@ -73,6 +91,14 @@ sources:
             description: Size category the company chose to report under, in Estonian.
           - name: minimaalne_kategooria_andmete_alusel
             description: Smallest size category the reported figures allow, in Estonian.
+          - name: _loaded_at
+            description: Time the row was landed, set by the loader.
+            data_tests:
+              - not_null
+          - name: _source_file
+            description: Name of the file the row was landed from, set by the loader.
+            data_tests:
+              - not_null
 
       - name: report_revenue_by_activity
         description: >
@@ -99,6 +125,14 @@ sources:
             description: Classification version the code belongs to.
             data_tests:
               - not_null
+          - name: _loaded_at
+            description: Time the row was landed, set by the loader.
+            data_tests:
+              - not_null
+          - name: _source_file
+            description: Name of the file the row was landed from, set by the loader.
+            data_tests:
+              - not_null
 
       - name: report_revenue_by_country
         description: >
@@ -115,6 +149,14 @@ sources:
               - not_null
           - name: myygitulu
             description: Sales revenue to the destination, in euros.
+          - name: _loaded_at
+            description: Time the row was landed, set by the loader.
+            data_tests:
+              - not_null
+          - name: _source_file
+            description: Name of the file the row was landed from, set by the loader.
+            data_tests:
+              - not_null
 
       - name: emtak_activities
         description: Economic activity codes and their Estonian names, per classification version.
@@ -133,3 +175,11 @@ sources:
               - not_null
           - name: emtak_tekstina
             description: Name of the activity in Estonian.
+          - name: _loaded_at
+            description: Time the row was landed, set by the loader.
+            data_tests:
+              - not_null
+          - name: _source_file
+            description: Name of the file the row was landed from, set by the loader.
+            data_tests:
+              - not_null
