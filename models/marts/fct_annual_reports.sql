@@ -13,13 +13,16 @@ annual_reports as (
     select * from {{ ref('int_annual_reports') }}
 
     {% if is_incremental() %}
-        -- Reports are filed once and never changed, and filing dates only move
-        -- forward, so the latest filing date already loaded is the watermark.
-        -- The day itself is reloaded; unique_key makes that idempotent.
+        -- Load every report that is not in the table yet, whenever it was
+        -- filed: a filing date is not a safe watermark, because a report can
+        -- arrive with an earlier date than one already loaded. Reports that
+        -- were loaded before their company was known are loaded again, so
+        -- that they leave the unknown company once it arrives.
         where
-            submitted_date_key >= (
-                select coalesce(max(loaded.submitted_date_key), 0)
+            report_id not in (
+                select loaded.report_id
                 from {{ this }} as loaded
+                where loaded.company_key <> {{ unknown_member_key() }}
             )
     {% endif %}
 

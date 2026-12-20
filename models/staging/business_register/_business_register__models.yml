@@ -41,6 +41,14 @@ models:
         description: County of the registered address, in Estonian.
       - name: size_category_name_et
         description: Size category from the latest annual report, in Estonian.
+        data_tests:
+          # a label that is missing from the seed would otherwise turn into "Not reported"
+          - relationships:
+              arguments:
+                to: ref('seed_size_categories')
+                field: size_category_name_et
+              config:
+                where: "size_category_name_et is not null"
       - name: observed_from
         description: As-of date of the delivery that first showed this version.
         data_tests:
@@ -84,6 +92,13 @@ models:
         description: True when the report was audited.
       - name: selected_size_category_name_et
         description: Size category the company chose to report under, in Estonian.
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('seed_size_categories')
+                field: size_category_name_et
+              config:
+                where: "selected_size_category_name_et is not null"
       - name: minimum_size_category_name_et
         description: Smallest size category the reported figures allow, in Estonian.
 

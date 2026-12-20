@@ -60,54 +60,80 @@ L:   3 | P:   7 | CP01 | Keywords must be lower case. [capitalisation.keywords]
 All Finished!
 
 == Project structure (dbt-project-evaluator)
-13:25:11  Running with dbt=1.12.8
-13:25:12  Registered adapter: duckdb=1.12.0
-13:25:13  Found 65 models, 201 data tests, 6 seeds, 1 snapshot, 5 sources, 746 macros, 1 unit test
-13:25:13  Concurrency: 4 threads (target='dev')
-13:25:19  31 of 76 FAIL 1 is_empty_fct_model_naming_conventions_ ......................... [FAIL 1 in 0.12s]
-13:25:19  32 of 76 FAIL 1 valid_documentation_coverage ................................... [FAIL 1 in 0.08s]
-13:25:19  38 of 76 FAIL 1 is_empty_fct_undocumented_models_ .............................. [FAIL 1 in 0.08s]
-13:25:20  64 of 76 FAIL 1 is_empty_fct_marts_or_intermediate_dependent_on_source_ ........ [FAIL 1 in 0.06s]
-13:25:21  70 of 76 FAIL 1 is_empty_fct_source_fanout_ .................................... [FAIL 1 in 0.09s]
-13:25:21  75 of 76 FAIL 1 is_empty_fct_missing_primary_key_tests_ ........................ [FAIL 1 in 0.08s]
-13:25:21  76 of 76 FAIL 1 valid_test_coverage ............................................ [FAIL 1 in 0.07s]
-13:25:21  Finished running 1 seed, 43 table models, 28 data tests, 4 view models in 0 hours 0 minutes and 7.55 seconds (7.55s).
-13:25:21  Completed with 7 errors, 0 partial successes, and 0 warnings:
-13:25:21  [ERROR]: in test is_empty_fct_model_naming_conventions_ (models\marts\structure\structure.yml)
-13:25:21  [ERROR]: in test valid_documentation_coverage (models\marts\documentation\documentation.yml)
-13:25:21  [ERROR]: in test is_empty_fct_undocumented_models_ (models\marts\documentation\documentation.yml)
-13:25:21  [ERROR]: in test is_empty_fct_marts_or_intermediate_dependent_on_source_ (models\marts\dag\dag.yml)
-13:25:21  [ERROR]: in test is_empty_fct_source_fanout_ (models\marts\dag\dag.yml)
-13:25:21  [ERROR]: in test is_empty_fct_missing_primary_key_tests_ (models\marts\tests\testing.yml)
-13:25:21  [ERROR]: in test valid_test_coverage (models\marts\tests\testing.yml)
-13:25:21  Done. PASS=69 WARN=0 ERROR=7 SKIP=0 NO-OP=0 REUSED=0 TOTAL=76
+18:04:47  Running with dbt=1.12.8
+18:04:47  Registered adapter: duckdb=1.12.0
+18:04:50  Found 66 models, 208 data tests, 6 seeds, 1 snapshot, 5 sources, 750 macros, 2 unit tests
+18:04:50  Concurrency: 4 threads (target='dev')
+18:05:00  31 of 76 FAIL 1 valid_documentation_coverage ................................... [FAIL 1 in 0.24s]
+18:05:00  32 of 76 FAIL 1 is_empty_fct_model_naming_conventions_ ......................... [FAIL 1 in 0.21s]
+18:05:00  38 of 76 FAIL 1 is_empty_fct_undocumented_models_ .............................. [FAIL 1 in 0.21s]
+18:05:03  64 of 76 FAIL 1 is_empty_fct_marts_or_intermediate_dependent_on_source_ ........ [FAIL 1 in 0.21s]
+18:05:03  69 of 76 FAIL 1 is_empty_fct_source_fanout_ .................................... [FAIL 1 in 0.23s]
+18:05:04  75 of 76 FAIL 1 is_empty_fct_missing_primary_key_tests_ ........................ [FAIL 1 in 0.15s]
+18:05:04  76 of 76 FAIL 1 valid_test_coverage ............................................ [FAIL 1 in 0.13s]
+18:05:04  Finished running 1 seed, 43 table models, 28 data tests, 4 view models in 0 hours 0 minutes and 14.25 seconds (14.25s).
+18:05:04  Completed with 7 errors, 0 partial successes, and 0 warnings:
+18:05:04  [ERROR]: in test valid_documentation_coverage (models\marts\documentation\documentation.yml)
+18:05:04  [ERROR]: in test is_empty_fct_model_naming_conventions_ (models\marts\structure\structure.yml)
+18:05:04  [ERROR]: in test is_empty_fct_undocumented_models_ (models\marts\documentation\documentation.yml)
+18:05:04  [ERROR]: in test is_empty_fct_marts_or_intermediate_dependent_on_source_ (models\marts\dag\dag.yml)
+18:05:04  [ERROR]: in test is_empty_fct_source_fanout_ (models\marts\dag\dag.yml)
+18:05:04  [ERROR]: in test is_empty_fct_missing_primary_key_tests_ (models\marts\tests\testing.yml)
+18:05:04  [ERROR]: in test valid_test_coverage (models\marts\tests\testing.yml)
+18:05:04  Done. PASS=69 WARN=0 ERROR=7 SKIP=0 NO-OP=0 REUSED=0 TOTAL=76
 
 == Naming, layering and documentation rules (scripts/check_standards.py)
-4 standards breach(es) in 18 models:
+4 standards breach(es) in 19 models:
   N02 company_report_counts: models in marts/ must be named dim_* or fct_*
-  L01 company_report_counts: marts models must not select from a source (business_register.annual_reports); read a staging model instead
+  L01 company_report_counts: marts models must not select from a source or snapshot (business_register.annual_reports); read a staging model instead
   D01 company_report_counts: model has no description
   K01 company_report_counts: no columns declared, so no primary key is tested
+
+== Tests of the standards checker itself (pytest)
+...........................F                                             [100%]
+================================== FAILURES ===================================
+____________ test_the_project_itself_passes_when_a_manifest_exists ____________
+
+    def test_the_project_itself_passes_when_a_manifest_exists():
+        """Against the real manifest of this repository, if a dbt command has produced one."""
+        import json
+        from pathlib import Path
+    
+        path = Path(__file__).resolve().parent.parent / "target" / "manifest.json"
+        if not path.exists():
+            pytest.skip("no target/manifest.json: run `dbt parse` first")
+        count, breaches = check(json.loads(path.read_text(encoding="utf-8")))
+>       assert count >= 18 and breaches == []
+E       AssertionError: assert (19 >= 18 and ['N02 company...ey is tested'] == []
+E         
+E         Left contains 4 more items, first extra item: 'N02 company_report_counts: models in marts/ must be named dim_* or fct_*'
+E         Use -v to get more diff)
+
+scripts\test_check_standards.py:205: AssertionError
+=========================== short test summary info ===========================
+FAILED scripts/test_check_standards.py::test_the_project_itself_passes_when_a_manifest_exists
+1 failed, 27 passed in 0.15s
 
 == Summary
   FAIL  sqlfluff lint
   FAIL  dbt-project-evaluator
   FAIL  custom standards
+  FAIL  checker self-tests
 ```
 
 ## `python run.py build` (exit code 1)
 
-End of the output. The contract on `models/marts` stops the model from being
-built at all.
+End of the output of the main run. The contract on `models/marts` stops the
+model from being built at all.
 
 ```
-13:26:30  Completed with 1 error, 0 partial successes, and 1 warning:
-13:26:30  [ERROR]: in model company_report_counts (models\marts\company_report_counts.sql)
-13:26:30    Compilation Error in model company_report_counts (models\marts\company_report_counts.sql)
+18:06:14  Completed with 1 error, 0 partial successes, and 1 warning:
+18:06:14  [ERROR]: in model company_report_counts (models\marts\company_report_counts.sql)
+18:06:14    Compilation Error in model company_report_counts (models\marts\company_report_counts.sql)
   This model has an enforced contract, and its 'columns' specification is missing
-13:26:30  [WARNING]: in test warn_destination_revenue_differs_from_activity_revenue (tests\singular\warn_destination_revenue_differs_from_activity_revenue.sql)
-13:26:30  [WARNING]: Got 189 results, configured to warn if != 0
-13:26:30  Done. PASS=192 WARN=1 ERROR=1 SKIP=0 NO-OP=0 REUSED=0 TOTAL=194
+18:06:14  [WARNING]: in test warn_destination_revenue_differs_from_activity_revenue (tests\singular\warn_destination_revenue_differs_from_activity_revenue.sql)
+18:06:14  [WARNING]: Got 189 results, configured to warn if != 0
+18:06:14  Done. PASS=201 WARN=1 ERROR=1 SKIP=0 NO-OP=0 REUSED=0 TOTAL=203
 FAILED: dbt build --exclude resource_type:snapshot package:dbt_project_evaluator dbt_project_evaluator_exceptions
 ```
 

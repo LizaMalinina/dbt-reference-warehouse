@@ -25,6 +25,13 @@ LAYER_PREFIXES = {
     "marts": ("dim_", "fct_"),
 }
 STAGING_NAME = re.compile(r"^stg_[a-z0-9_]+__[a-z0-9_]+$")
+GRAIN = re.compile(r"grain:\s*one row per\s+\w+", re.IGNORECASE)
+# What a model of each layer may be materialised as.
+MATERIALISATIONS = {
+    "staging": {"view"},
+    "intermediate": {"view", "ephemeral"},
+    "marts": {"table", "incremental"},
+}
 SNAKE_CASE = re.compile(r"^[a-z][a-z0-9_]*$")
 
 
@@ -35,10 +42,16 @@ def layer_of(node: dict) -> str | None:
 
 
 def tests_by_column(manifest: dict, project: str) -> dict[tuple[str, str], set[str]]:
-    """Map (model unique_id, column) to the names of generic tests on it."""
+    """Map (model unique_id, column) to the names of generic tests on it.
+
+    Only tests that fail the build count: a key test with severity warn
+    protects nothing.
+    """
     found: dict[tuple[str, str], set[str]] = {}
     for node in manifest["nodes"].values():
         if node["resource_type"] != "test" or node["package_name"] != project:
+            continue
+        if str((node.get("config") or {}).get("severity", "error")).lower() != "error":
             continue
         metadata = node.get("test_metadata") or {}
         column = node.get("column_name")
@@ -72,23 +85,40 @@ def check_model(node: dict, manifest: dict, column_tests: dict) -> list[str]:
     if layer == "staging" and not STAGING_NAME.match(name):
         breaches.append(f"N03 {name}: staging models must be named stg_<source>__<entity>")
 
-    # L01: only staging models read from sources.
-    if layer != "staging" and source_parents:
-        sources = ", ".join(p.split(".", 2)[2] for p in source_parents)
+    # L01: only staging models read from sources or snapshots.
+    raw_parents = [p for p in parents if p.startswith(("source.", "snapshot."))]
+    if layer != "staging" and raw_parents:
+        names = ", ".join(p.split(".", 2)[2] for p in raw_parents)
         breaches.append(
-            f"L01 {name}: {layer} models must not select from a source ({sources}); "
+            f"L01 {name}: {layer} models must not select from a source or snapshot ({names}); "
             "read a staging model instead"
         )
 
-    # L02: a staging model reads exactly one source table or snapshot and no
-    # other model.
+    # L02: a staging model reads exactly one source table or snapshot and
+    # nothing else: no model and no seed, so it cannot join.
     if layer == "staging":
-        inputs = [p for p in parents if p.startswith(("source.", "snapshot."))]
-        if len(inputs) != 1 or model_parents:
+        others = [p for p in parents if not p.startswith(("source.", "snapshot.", "macro."))]
+        if len(raw_parents) != 1 or others:
             breaches.append(
                 f"L02 {name}: a staging model must read exactly one source table "
-                "or snapshot and no other model"
+                "or snapshot and nothing else (no model, no seed)"
             )
+
+    # L04: dependencies point one way. Nothing below marts reads a mart, and a
+    # mart does not read another mart.
+    for parent in model_parents:
+        parent_node = manifest["nodes"].get(parent)
+        if parent_node and layer_of(parent_node) == "marts":
+            breaches.append(
+                f"L04 {name}: {layer} models must not select from a mart ({parent_node['name']}); "
+                "share the logic in an intermediate model"
+            )
+
+    # M01: the materialisation fits the layer.
+    materialised = (node.get("config") or {}).get("materialized")
+    if materialised and materialised not in MATERIALISATIONS[layer]:
+        allowed = " or ".join(sorted(MATERIALISATIONS[layer]))
+        breaches.append(f"M01 {name}: {layer} models are materialised as {allowed}, not {materialised}")
 
     # L03: facts are built from intermediate models, not straight from staging.
     if layer == "marts" and name.startswith("fct_"):
@@ -120,9 +150,9 @@ def check_model(node: dict, manifest: dict, column_tests: dict) -> list[str]:
         if not SNAKE_CASE.match(column_name):
             breaches.append(f"N04 {name}.{column_name}: column names must be snake_case")
 
-    # D03: a fact states its grain.
-    if name.startswith("fct_") and "grain:" not in (node.get("description") or "").lower():
-        breaches.append(f"D03 {name}: fact description must state the grain ('Grain: ...')")
+    # D03: a fact states its grain in a fixed form.
+    if name.startswith("fct_") and not GRAIN.search(node.get("description") or ""):
+        breaches.append(f"D03 {name}: fact description must state the grain as 'Grain: one row per ...'")
 
     # K01: the first declared column is the primary key, tested unique and not_null.
     columns = list(node["columns"])
@@ -168,24 +198,35 @@ def check(manifest: dict) -> tuple[int, list[str]]:
 
 
 def main() -> int:
-    if "--parse" in sys.argv:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Check a dbt project's manifest against the modelling standards.")
+    parser.add_argument("--parse", action="store_true", help="run `dbt parse` on this project first (used by the pre-commit hook)")
+    parser.add_argument("--manifest", type=Path, default=MANIFEST, help="manifest.json to check; any dbt project's will do")
+    parser.add_argument("--rules", default="", help="comma-separated rule ids or prefixes to apply, for example N,L01,L02; default all")
+    args = parser.parse_args()
+    if args.parse:
         # Refresh the manifest first; used by the pre-commit hook.
         from dbt.cli.main import dbtRunner
 
         root = str(ROOT)
         if not dbtRunner().invoke(["parse", "--project-dir", root, "--profiles-dir", root]).success:
             return 2
-    if not MANIFEST.exists():
-        print(f"{MANIFEST} not found: run `dbt parse` or `python run.py build` first")
+    if not args.manifest.exists():
+        print(f"{args.manifest} not found: run `dbt parse` or `python run.py build` first")
         return 2
-    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
     model_count, breaches = check(manifest)
+    wanted = tuple(rule.strip() for rule in args.rules.split(",") if rule.strip())
+    if wanted:
+        breaches = [breach for breach in breaches if breach.startswith(wanted)]
+    scope = f" (rules {', '.join(wanted)})" if wanted else ""
     if breaches:
-        print(f"{len(breaches)} standards breach(es) in {model_count} models:")
+        print(f"{len(breaches)} standards breach(es) in {model_count} models{scope}:")
         for breach in breaches:
             print(f"  {breach}")
         return 1
-    print(f"standards check passed: {model_count} models, 0 breaches")
+    print(f"standards check passed: {model_count} models, 0 breaches{scope}")
     return 0
 
 

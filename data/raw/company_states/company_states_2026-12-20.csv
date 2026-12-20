@@ -1,14 +1,14 @@
 as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,staatus_tekstina,esmaregistreerimise_kpv,municipality,county,size_category
 2026-12-20,10000567,"täisühing ""OVIAR""",TÜ,Täisühing,R,Registrisse kantud,17.10.1995,Võru vald,Võru maakond,
 2026-12-20,10002247,Osaühing HAUTE VOLEE,OÜ,Osaühing,R,Registrisse kantud,16.11.1995,Saaremaa vald,Saare maakond,Mikroettevõtja
-2026-12-20,10002847,Täisühing Reijan,TÜ,Täisühing,L,Likvideerimisel,27.11.1995,Mustvee vald,Jõgeva maakond,
+2026-12-20,10002847,Täisühing Reijan,TÜ,Täisühing,L,Likvideerimisel,27.11.1995,Lohusuu vald,Ida-Viru maakond,
 2026-12-20,10003927,Aampalk OÜ,OÜ,Osaühing,R,Registrisse kantud,15.11.1995,Kiili vald,Harju maakond,Mikroettevõtja
 2026-12-20,10005487,osaühing NÕO LIHATÖÖSTUS,OÜ,Osaühing,R,Registrisse kantud,22.12.1995,Nõo vald,Tartu maakond,Keskmise suurusega ettevõtja
 2026-12-20,10007167,Bandera OÜ,OÜ,Osaühing,R,Registrisse kantud,12.01.1996,Tartu linn,Tartu maakond,Mikroettevõtja
 2026-12-20,10008847,Osaühing Inmet,OÜ,Osaühing,R,Registrisse kantud,26.01.1996,Kadrina vald,Lääne-Viru maakond,Mikroettevõtja
 2026-12-20,10010287,Osaühing VALTSKATUS,OÜ,Osaühing,R,Registrisse kantud,06.02.1996,Viimsi vald,Harju maakond,Mikroettevõtja
 2026-12-20,10012567,osaühing KLAISENT,OÜ,Osaühing,R,Registrisse kantud,13.02.1996,Tartu linn,Tartu maakond,Mikroettevõtja
-2026-12-20,10017007,osaühing Greentek Hulgikaubandus,OÜ,Osaühing,R,Registrisse kantud,22.03.1996,Rae vald,Harju maakond,Väikeettevõtja
+2026-12-20,10017007,osaühing Greentek Hulgikaubandus,OÜ,Osaühing,R,Registrisse kantud,22.03.1996,Tallinn,Harju maakond,Väikeettevõtja
 2026-12-20,10021807,Maxwise OÜ,OÜ,Osaühing,R,Registrisse kantud,25.03.1996,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,10027327,"Osaühing ""SOLLYNA-M""",OÜ,Osaühing,R,Registrisse kantud,24.04.1996,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,10028407,OÜ Greifto,OÜ,Osaühing,R,Registrisse kantud,15.05.1996,Tallinn,Harju maakond,Väikeettevõtja
@@ -197,7 +197,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,10919767,Foenix Baltic OÜ,OÜ,Osaühing,R,Registrisse kantud,07.01.2003,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,10923007,Bell-Marine OÜ,OÜ,Osaühing,R,Registrisse kantud,31.01.2003,Lääne-Harju vald,Harju maakond,Väikeettevõtja
 2026-12-20,10929607,Matmar Toitlustuse OÜ,OÜ,Osaühing,R,Registrisse kantud,03.04.2003,Saarde vald,Pärnu maakond,Mikroettevõtja
-2026-12-20,10931047,ESTMETS OÜ,OÜ,Osaühing,R,Registrisse kantud,20.06.2003,Tallinn,Harju maakond,Väikeettevõtja
+2026-12-20,10931047,ESTMETS OÜ,OÜ,Osaühing,R,Registrisse kantud,20.06.2003,Pärnu linn,Pärnu maakond,Väikeettevõtja
 2026-12-20,10937647,Staridee OÜ,OÜ,Osaühing,R,Registrisse kantud,25.03.2003,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,10945687,KWG GRUPP OÜ,OÜ,Osaühing,R,Registrisse kantud,14.08.2003,Saaremaa vald,Saare maakond,Mikroettevõtja
 2026-12-20,10953847,Pripe Areng OÜ,OÜ,Osaühing,R,Registrisse kantud,12.06.2003,Saaremaa vald,Saare maakond,Mikroettevõtja
@@ -226,7 +226,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,11024647,VJS FORMPLAST OÜ,OÜ,Osaühing,R,Registrisse kantud,02.04.2004,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,11026327,Nordworks Haldus OÜ,OÜ,Osaühing,R,Registrisse kantud,13.04.2004,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,11027887,OÜ Haldest,OÜ,Osaühing,R,Registrisse kantud,21.04.2004,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,11029567,osaühing Erding,OÜ,Osaühing,L,Likvideerimisel,04.05.2004,Põhja-Pärnumaa vald,Pärnu maakond,
+2026-12-20,11029567,osaühing Erding,OÜ,Osaühing,L,Likvideerimisel,04.05.2004,Halinga vald,Pärnu maakond,
 2026-12-20,11031127,Osaühing Panelix,OÜ,Osaühing,R,Registrisse kantud,29.06.2004,Pärnu linn,Pärnu maakond,Mikroettevõtja
 2026-12-20,11032687,Osaühing TANARANSK,OÜ,Osaühing,R,Registrisse kantud,28.04.2004,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,11034367,OÜ AVI HALJASTUS,OÜ,Osaühing,R,Registrisse kantud,03.05.2004,Tallinn,Harju maakond,Väikeettevõtja
@@ -236,7 +236,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,11055487,Osaühing KINGMOOR,OÜ,Osaühing,R,Registrisse kantud,14.07.2004,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,11060407,OÜ Heiki Bussid,OÜ,Osaühing,R,Registrisse kantud,01.09.2004,Põhja-Sakala vald,Viljandi maakond,Mikroettevõtja
 2026-12-20,11061967,osaühing KG Invest,OÜ,Osaühing,R,Registrisse kantud,10.11.2004,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,11063647,Osaühing Lisaraa,OÜ,Osaühing,R,Registrisse kantud,23.08.2004,Tallinn,Harju maakond,
+2026-12-20,11063647,Osaühing Lisaraa,OÜ,Osaühing,R,Registrisse kantud,23.08.2004,Harku vald,Harju maakond,
 2026-12-20,11065327,LUKORIS OÜ,OÜ,Osaühing,R,Registrisse kantud,30.08.2004,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,11070127,Osaühing Arendus & Haldus,OÜ,Osaühing,R,Registrisse kantud,21.09.2004,Rakvere linn,Lääne-Viru maakond,Väikeettevõtja
 2026-12-20,11071687,Grenimi OÜ,OÜ,Osaühing,R,Registrisse kantud,29.09.2004,Rae vald,Harju maakond,Mikroettevõtja
@@ -412,7 +412,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,11697487,TennisPaper OÜ,OÜ,Osaühing,R,Registrisse kantud,11.08.2009,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,11700367,Sinine Meri OÜ,OÜ,Osaühing,R,Registrisse kantud,17.08.2009,Pärnu linn,Pärnu maakond,Mikroettevõtja
 2026-12-20,11702047,OÜ Kangaspuu,OÜ,Osaühing,R,Registrisse kantud,11.09.2009,Türi vald,Järva maakond,Mikroettevõtja
-2026-12-20,11711767,Maglione OÜ,OÜ,Osaühing,R,Registrisse kantud,03.09.2009,,,Mikroettevõtja
+2026-12-20,11711767,Maglione OÜ,OÜ,Osaühing,R,Registrisse kantud,03.09.2009,Pärnu linn,Pärnu maakond,Mikroettevõtja
 2026-12-20,11722207,Osaühing Folia Agro,OÜ,Osaühing,R,Registrisse kantud,05.10.2009,Saaremaa vald,Saare maakond,Mikroettevõtja
 2026-12-20,11728207,OÜ SONAKS EST,OÜ,Osaühing,R,Registrisse kantud,02.10.2009,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,11737927,INNOVALIS OÜ,OÜ,Osaühing,R,Registrisse kantud,19.10.2009,Luunja vald,Tartu maakond,Mikroettevõtja
@@ -448,14 +448,14 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,11943727,Osaühing Puujäraja,OÜ,Osaühing,R,Registrisse kantud,20.05.2010,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,11946967,UÜ City Plan General,UÜ,Usaldusühing,R,Registrisse kantud,27.05.2010,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,11961607,OÜ Ramise Ehitus,OÜ,Osaühing,R,Registrisse kantud,01.07.2010,Tori vald,Pärnu maakond,Mikroettevõtja
-2026-12-20,11968207,Privaatprojekteerimise Büroo OÜ,OÜ,Osaühing,R,Registrisse kantud,19.07.2010,,,
+2026-12-20,11968207,Privaatprojekteerimise Büroo OÜ,OÜ,Osaühing,R,Registrisse kantud,19.07.2010,Tallinn,Harju maakond,
 2026-12-20,11969767,OÜ Recro Varad,OÜ,Osaühing,R,Registrisse kantud,22.07.2010,Pärnu linn,Pärnu maakond,Mikroettevõtja
 2026-12-20,11974567,IProject OÜ,OÜ,Osaühing,R,Registrisse kantud,04.08.2010,Jõelähtme vald,Harju maakond,Mikroettevõtja
 2026-12-20,11976247,Neileks OÜ,OÜ,Osaühing,R,Registrisse kantud,09.08.2010,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,11977927,Orange OÜ,OÜ,Osaühing,R,Registrisse kantud,13.08.2010,Kiili vald,Harju maakond,Mikroettevõtja
 2026-12-20,11979487,Maint Assets Haldus OÜ,OÜ,Osaühing,R,Registrisse kantud,17.08.2010,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,11981047,Rebev Grupp OÜ,OÜ,Osaühing,R,Registrisse kantud,23.08.2010,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,11982727,JKVGrupp OÜ,OÜ,Osaühing,R,Registrisse kantud,25.08.2010,Tallinn,Harju maakond,Mikroettevõtja
+2026-12-20,11982727,JKVGrupp OÜ,OÜ,Osaühing,R,Registrisse kantud,25.08.2010,Maardu linn,Harju maakond,Mikroettevõtja
 2026-12-20,11989327,Crishold UÜ,UÜ,Usaldusühing,R,Registrisse kantud,08.09.2010,Tallinn,Harju maakond,
 2026-12-20,11990767,Prestigio Trade OÜ,OÜ,Osaühing,R,Registrisse kantud,10.09.2010,Tartu linn,Tartu maakond,Mikroettevõtja
 2026-12-20,11995687,Catbit OÜ,OÜ,Osaühing,R,Registrisse kantud,21.09.2010,Hiiumaa vald,Hiiu maakond,Mikroettevõtja
@@ -490,7 +490,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,12074647,EM & S HOLDINGS OÜ,OÜ,Osaühing,R,Registrisse kantud,15.03.2011,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12078007,Greeninvest OÜ,OÜ,Osaühing,R,Registrisse kantud,22.03.2011,Viljandi vald,Viljandi maakond,Mikroettevõtja
 2026-12-20,12080047,Jonam OÜ,OÜ,Osaühing,R,Registrisse kantud,25.03.2011,Saku vald,Harju maakond,Mikroettevõtja
-2026-12-20,12081127,Septona Global Trade TÜ,TÜ,Täisühing,R,Registrisse kantud,28.03.2011,Tallinn,Harju maakond,
+2026-12-20,12081127,Septona Global Trade TÜ,TÜ,Täisühing,R,Registrisse kantud,28.03.2011,Tallinna linn,Harju maakond,
 2026-12-20,12082687,Elite Electronics OÜ,OÜ,Osaühing,R,Registrisse kantud,29.03.2011,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12082807,Kohtlaburks OÜ,OÜ,Osaühing,R,Registrisse kantud,29.03.2011,Saue vald,Harju maakond,Mikroettevõtja
 2026-12-20,12086047,Abiandja OÜ,OÜ,Osaühing,R,Registrisse kantud,05.04.2011,Saaremaa vald,Saare maakond,Mikroettevõtja
@@ -530,7 +530,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,12184927,Kakumäe Kodu OÜ,OÜ,Osaühing,R,Registrisse kantud,31.10.2011,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12188167,Artifex Group OÜ,OÜ,Osaühing,R,Registrisse kantud,07.11.2011,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12189847,Nordic Homeart OÜ,OÜ,Osaühing,R,Registrisse kantud,09.11.2011,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,12192007,Kawuwa Sakadadi OÜ,OÜ,Osaühing,R,Registrisse kantud,15.11.2011,Tallinn,Harju maakond,Mikroettevõtja
+2026-12-20,12192007,Kawuwa Sakadadi OÜ,OÜ,Osaühing,R,Registrisse kantud,15.11.2011,Tartu linn,Tartu maakond,Mikroettevõtja
 2026-12-20,12199567,IMEarhitektuur OÜ,OÜ,Osaühing,R,Registrisse kantud,30.11.2011,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12200767,Silver Fish OÜ,OÜ,Osaühing,R,Registrisse kantud,02.12.2011,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12201367,Levika OÜ,OÜ,Osaühing,R,Registrisse kantud,05.12.2011,Põhja-Sakala vald,Viljandi maakond,Mikroettevõtja
@@ -558,7 +558,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,12260887,Skydance Development OÜ,OÜ,Osaühing,R,Registrisse kantud,04.04.2012,Kambja vald,Tartu maakond,Mikroettevõtja
 2026-12-20,12261007,Mavo OÜ,OÜ,Osaühing,R,Registrisse kantud,04.04.2012,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12264247,OSAÜHING MEDISMILE,OÜ,Osaühing,R,Registrisse kantud,11.04.2012,Rapla vald,Rapla maakond,Mikroettevõtja
-2026-12-20,12267487,CRS Projecti OÜ,OÜ,Osaühing,R,Registrisse kantud,16.04.2012,,,Mikroettevõtja
+2026-12-20,12267487,CRS Projecti OÜ,OÜ,Osaühing,R,Registrisse kantud,16.04.2012,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12269167,Aromair Eesti OÜ,OÜ,Osaühing,R,Registrisse kantud,18.04.2012,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12272287,PROMAINEX OÜ,OÜ,Osaühing,R,Registrisse kantud,24.04.2012,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12273007,Lalibela UÜ,UÜ,Usaldusühing,R,Registrisse kantud,25.04.2012,Narva linn,Ida-Viru maakond,Mikroettevõtja
@@ -590,7 +590,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,12364687,Mar Art OÜ,OÜ,Osaühing,R,Registrisse kantud,18.10.2012,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12364807,A.L Timber Components OÜ,OÜ,Osaühing,R,Registrisse kantud,18.10.2012,Rakvere vald,Lääne-Viru maakond,Mikroettevõtja
 2026-12-20,12372847,Steel Design OÜ,OÜ,Osaühing,R,Registrisse kantud,05.11.2012,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,12376207,Prorem OÜ,OÜ,Osaühing,R,Registrisse kantud,09.11.2012,Lääne-Harju vald,Harju maakond,Mikroettevõtja
+2026-12-20,12376207,Prorem OÜ,OÜ,Osaühing,R,Registrisse kantud,09.11.2012,Keila linn,Harju maakond,Mikroettevõtja
 2026-12-20,12384247,IP Bygg UÜ,UÜ,Usaldusühing,R,Registrisse kantud,27.11.2012,Kohtla-Järve linn,Ida-Viru maakond,
 2026-12-20,12392287,BT Grupp OÜ,OÜ,Osaühing,R,Registrisse kantud,14.12.2012,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12395647,Peipsi Kalastaja OÜ,OÜ,Osaühing,R,Registrisse kantud,20.12.2012,Tartu linn,Tartu maakond,Mikroettevõtja
@@ -600,9 +600,9 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,12405127,OÜ Björkke,OÜ,Osaühing,R,Registrisse kantud,14.01.2013,Luunja vald,Tartu maakond,Mikroettevõtja
 2026-12-20,12406807,Infratum OÜ,OÜ,Osaühing,R,Registrisse kantud,17.01.2013,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12408367,Fuuga OÜ,OÜ,Osaühing,R,Registrisse kantud,21.01.2013,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,12410527,OÜ Angelia Domains,OÜ,Osaühing,R,Registrisse kantud,24.01.2013,,,Mikroettevõtja
+2026-12-20,12410527,OÜ Angelia Domains,OÜ,Osaühing,R,Registrisse kantud,24.01.2013,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12411607,Puhver OÜ,OÜ,Osaühing,R,Registrisse kantud,28.01.2013,Nõo vald,Tartu maakond,Mikroettevõtja
-2026-12-20,12413167,Latam Fintech Holding OÜ,OÜ,Osaühing,R,Registrisse kantud,29.01.2013,,,Väikeettevõtja
+2026-12-20,12413167,Latam Fintech Holding OÜ,OÜ,Osaühing,R,Registrisse kantud,29.01.2013,Tallinn,Harju maakond,Väikeettevõtja
 2026-12-20,12416527,Nansy-Danny UÜ,UÜ,Usaldusühing,R,Registrisse kantud,05.02.2013,Kohtla-Järve linn,Ida-Viru maakond,Mikroettevõtja
 2026-12-20,12418087,Optiwin OÜ,OÜ,Osaühing,R,Registrisse kantud,07.02.2013,Tallinn,Harju maakond,Keskmise suurusega ettevõtja
 2026-12-20,12422887,OÜ SaareRent,OÜ,Osaühing,R,Registrisse kantud,18.02.2013,Saaremaa vald,Saare maakond,Mikroettevõtja
@@ -673,7 +673,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,12580327,Roheline Avokaado OÜ,OÜ,Osaühing,R,Registrisse kantud,06.12.2013,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12583567,ArcticGarant OÜ,OÜ,Osaühing,R,Registrisse kantud,11.12.2013,Tallinn,Harju maakond,
 2026-12-20,12585247,Sweetlana Beauty OÜ,OÜ,Osaühing,R,Registrisse kantud,13.12.2013,Tartu linn,Tartu maakond,Mikroettevõtja
-2026-12-20,12588487,7.21 Lab OÜ,OÜ,Osaühing,R,Registrisse kantud,23.12.2013,Tartu linn,Tartu maakond,Mikroettevõtja
+2026-12-20,12588487,7.21 Lab OÜ,OÜ,Osaühing,R,Registrisse kantud,23.12.2013,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12588607,Avocado Games OÜ,OÜ,Osaühing,R,Registrisse kantud,23.12.2013,Tartu linn,Tartu maakond,Mikroettevõtja
 2026-12-20,12590047,OÜ Kalusteasennus,OÜ,Osaühing,R,Registrisse kantud,27.12.2013,Tartu vald,Tartu maakond,Mikroettevõtja
 2026-12-20,12591727,Honicomb Group OÜ,OÜ,Osaühing,R,Registrisse kantud,02.01.2014,Tallinn,Harju maakond,Mikroettevõtja
@@ -704,7 +704,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,12648367,Priiuse Puhketalu OÜ,OÜ,Osaühing,R,Registrisse kantud,21.04.2014,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12651487,Janar Siniloo OÜ,OÜ,Osaühing,R,Registrisse kantud,24.04.2014,Rae vald,Harju maakond,Mikroettevõtja
 2026-12-20,12653167,OÜ KNOTLESS,OÜ,Osaühing,R,Registrisse kantud,28.04.2014,Kambja vald,Tartu maakond,Mikroettevõtja
-2026-12-20,12654847,Lepaoja Agro OÜ,OÜ,Osaühing,R,Registrisse kantud,30.04.2014,,,Mikroettevõtja
+2026-12-20,12654847,Lepaoja Agro OÜ,OÜ,Osaühing,R,Registrisse kantud,30.04.2014,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12658087,Taurel OÜ,OÜ,Osaühing,R,Registrisse kantud,07.05.2014,Viljandi linn,Viljandi maakond,Mikroettevõtja
 2026-12-20,12658207,OÜ Intemed,OÜ,Osaühing,R,Registrisse kantud,08.05.2014,Tartu linn,Tartu maakond,Mikroettevõtja
 2026-12-20,12661327,EstoLink Eesti OÜ,OÜ,Osaühing,R,Registrisse kantud,14.05.2014,Tartu linn,Tartu maakond,Väikeettevõtja
@@ -726,7 +726,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,12697087,SB House OÜ,OÜ,Osaühing,R,Registrisse kantud,30.07.2014,Tartu linn,Tartu maakond,Mikroettevõtja
 2026-12-20,12697207,Forestwood Service OÜ,OÜ,Osaühing,R,Registrisse kantud,30.07.2014,Valga vald,Valga maakond,Mikroettevõtja
 2026-12-20,12703327,Neuhoff OÜ,OÜ,Osaühing,R,Registrisse kantud,12.08.2014,Saarde vald,Pärnu maakond,Mikroettevõtja
-2026-12-20,12705007,KH Kivimeister OÜ,OÜ,Osaühing,L,Likvideerimisel,15.08.2014,Valga vald,Valga maakond,
+2026-12-20,12705007,KH Kivimeister OÜ,OÜ,Osaühing,L,Likvideerimisel,15.08.2014,Valga linn,Valga maakond,
 2026-12-20,12706567,Jansip OÜ,OÜ,Osaühing,R,Registrisse kantud,21.08.2014,Keila linn,Harju maakond,Mikroettevõtja
 2026-12-20,12708247,Köleri Äripind OÜ,OÜ,Osaühing,R,Registrisse kantud,25.08.2014,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12709927,GLOBAL BALTIC OÜ,OÜ,Osaühing,R,Registrisse kantud,27.08.2014,Narva linn,Ida-Viru maakond,Mikroettevõtja
@@ -743,8 +743,8 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,12727807,Lustig OÜ,OÜ,Osaühing,R,Registrisse kantud,30.09.2014,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12729367,Trademill OÜ,OÜ,Osaühing,R,Registrisse kantud,02.10.2014,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12730927,Primus Consult OÜ,OÜ,Osaühing,R,Registrisse kantud,06.10.2014,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,12732487,Rae Solar OÜ,OÜ,Osaühing,R,Registrisse kantud,08.10.2014,Elva vald,Tartu maakond,Väikeettevõtja
-2026-12-20,12732607,Shinepukur Jahurabad OÜ,OÜ,Osaühing,R,Registrisse kantud,08.10.2014,Tallinn,Harju maakond,
+2026-12-20,12732487,Rae Solar OÜ,OÜ,Osaühing,R,Registrisse kantud,08.10.2014,Tallinn,Harju maakond,Väikeettevõtja
+2026-12-20,12732607,Shinepukur Jahurabad OÜ,OÜ,Osaühing,R,Registrisse kantud,08.10.2014,Põltsamaa vald,Jõgeva maakond,
 2026-12-20,12734167,ORERO Invest OÜ,OÜ,Osaühing,R,Registrisse kantud,10.10.2014,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12739087,Kadriho OÜ,OÜ,Osaühing,R,Registrisse kantud,21.10.2014,Harku vald,Harju maakond,Mikroettevõtja
 2026-12-20,12742327,JNT UV OÜ,OÜ,Osaühing,R,Registrisse kantud,27.10.2014,Tallinn,Harju maakond,Mikroettevõtja
@@ -757,7 +757,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,12755287,Empirics Holding OÜ,OÜ,Osaühing,R,Registrisse kantud,19.11.2014,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12755407,E-dok OÜ,OÜ,Osaühing,R,Registrisse kantud,19.11.2014,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12760087,Lillekimp OÜ,OÜ,Osaühing,R,Registrisse kantud,27.11.2014,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,12760207,Waltham OÜ,OÜ,Osaühing,R,Registrisse kantud,27.11.2014,,,
+2026-12-20,12760207,Waltham OÜ,OÜ,Osaühing,R,Registrisse kantud,27.11.2014,Tallinn,Harju maakond,
 2026-12-20,12761767,OÜ Praks,OÜ,Osaühing,R,Registrisse kantud,01.12.2014,Raasiku vald,Harju maakond,Mikroettevõtja
 2026-12-20,12765127,OÜ Muuli Treasury,OÜ,Osaühing,R,Registrisse kantud,08.12.2014,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12768367,Montes Productions OÜ,OÜ,Osaühing,R,Registrisse kantud,12.12.2014,Tallinn,Harju maakond,Mikroettevõtja
@@ -791,16 +791,16 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,12839647,Bunker OÜ,OÜ,Osaühing,R,Registrisse kantud,24.04.2015,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12841207,Osinko OÜ,OÜ,Osaühing,R,Registrisse kantud,27.04.2015,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12842767,Edasi OÜ,OÜ,Osaühing,R,Registrisse kantud,29.04.2015,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,12844447,OÜ Prime Room,OÜ,Osaühing,N,Pankrotis,04.05.2015,Rae vald,Harju maakond,Väikeettevõtja
+2026-12-20,12844447,OÜ Prime Room,OÜ,Osaühing,N,Pankrotis,04.05.2015,Harku vald,Harju maakond,Väikeettevõtja
 2026-12-20,12846127,Shamar Invest OÜ,OÜ,Osaühing,R,Registrisse kantud,06.05.2015,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12847807,AasaPC OÜ,OÜ,Osaühing,R,Registrisse kantud,08.05.2015,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12849367,GrainMill OÜ,OÜ,Osaühing,R,Registrisse kantud,13.05.2015,Väike-Maarja vald,Lääne-Viru maakond,Mikroettevõtja
 2026-12-20,12850927,Niine Ärimaja OÜ,OÜ,Osaühing,R,Registrisse kantud,15.05.2015,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12852487,Antsu Grupp OÜ,OÜ,Osaühing,R,Registrisse kantud,19.05.2015,Rakvere linn,Lääne-Viru maakond,Mikroettevõtja
-2026-12-20,12854167,JKMF Invest OÜ,OÜ,Osaühing,R,Registrisse kantud,22.05.2015,,,Mikroettevõtja
-2026-12-20,12855847,VIIMA COM OÜ,OÜ,Osaühing,R,Registrisse kantud,26.05.2015,Saku vald,Harju maakond,Väikeettevõtja
+2026-12-20,12854167,JKMF Invest OÜ,OÜ,Osaühing,R,Registrisse kantud,22.05.2015,Tallinn,Harju maakond,Mikroettevõtja
+2026-12-20,12855847,VIIMA COM OÜ,OÜ,Osaühing,R,Registrisse kantud,26.05.2015,Tallinn,Harju maakond,Väikeettevõtja
 2026-12-20,12857527,OÜ Swartz Investments,OÜ,Osaühing,R,Registrisse kantud,29.05.2015,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,12859087,Hatsapatla Linalaadi OÜ,OÜ,Osaühing,R,Registrisse kantud,01.06.2015,Tallinn,Harju maakond,Mikroettevõtja
+2026-12-20,12859087,Hatsapatla Linalaadi OÜ,OÜ,Osaühing,R,Registrisse kantud,01.06.2015,Harku vald,Harju maakond,Mikroettevõtja
 2026-12-20,12859207,Mägine Ilu OÜ,OÜ,Osaühing,R,Registrisse kantud,01.06.2015,Elva vald,Tartu maakond,Mikroettevõtja
 2026-12-20,12862327,OÜ ABC Analytics,OÜ,Osaühing,R,Registrisse kantud,08.06.2015,Saku vald,Harju maakond,Mikroettevõtja
 2026-12-20,12863887,JEEKIM OÜ,OÜ,Osaühing,R,Registrisse kantud,10.06.2015,Saku vald,Harju maakond,Mikroettevõtja
@@ -825,12 +825,12 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,12912367,FROGGERY OÜ,OÜ,Osaühing,R,Registrisse kantud,14.09.2015,Harku vald,Harju maakond,Mikroettevõtja
 2026-12-20,12922087,OÜ Nõginäpp,OÜ,Osaühing,R,Registrisse kantud,30.09.2015,Tartu linn,Tartu maakond,Mikroettevõtja
 2026-12-20,12923767,Irise Salong OÜ,OÜ,Osaühing,R,Registrisse kantud,02.10.2015,Rae vald,Harju maakond,Mikroettevõtja
-2026-12-20,12925447,FB Technologies OÜ,OÜ,Osaühing,R,Registrisse kantud,06.10.2015,,,Mikroettevõtja
+2026-12-20,12925447,FB Technologies OÜ,OÜ,Osaühing,R,Registrisse kantud,06.10.2015,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12928807,RealMary OÜ,OÜ,Osaühing,R,Registrisse kantud,13.10.2015,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12930247,Beauty Shine OÜ,OÜ,Osaühing,R,Registrisse kantud,14.10.2015,Harku vald,Harju maakond,Mikroettevõtja
 2026-12-20,12931927,Nordic Frame Invest OÜ,OÜ,Osaühing,R,Registrisse kantud,19.10.2015,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12933607,Sirter OÜ,OÜ,Osaühing,R,Registrisse kantud,21.10.2015,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,12941647,Halchok Swayambhu OÜ,OÜ,Osaühing,R,Registrisse kantud,05.11.2015,Tallinn,Harju maakond,
+2026-12-20,12941647,Halchok Swayambhu OÜ,OÜ,Osaühing,R,Registrisse kantud,05.11.2015,Maardu linn,Harju maakond,
 2026-12-20,12943327,Haljasmäe Arenduse OÜ,OÜ,Osaühing,R,Registrisse kantud,09.11.2015,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12945007,Olearius Media Group OÜ,OÜ,Osaühing,R,Registrisse kantud,11.11.2015,Tallinn,Harju maakond,Väikeettevõtja
 2026-12-20,12946567,Udukas OÜ,OÜ,Osaühing,R,Registrisse kantud,13.11.2015,Tallinn,Harju maakond,Mikroettevõtja
@@ -839,9 +839,9 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,12951367,krediit.net UÜ,UÜ,Usaldusühing,L,Likvideerimisel,23.11.2015,Tallinn,Harju maakond,Väikeettevõtja
 2026-12-20,12954727,Lantuhh & Partners OÜ,OÜ,Osaühing,R,Registrisse kantud,27.11.2015,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12956287,Gonorata OÜ,OÜ,Osaühing,R,Registrisse kantud,01.12.2015,Sillamäe linn,Ida-Viru maakond,Mikroettevõtja
-2026-12-20,12956407,Scandiclass OÜ,OÜ,Osaühing,R,Registrisse kantud,01.12.2015,,,Mikroettevõtja
+2026-12-20,12956407,Scandiclass OÜ,OÜ,Osaühing,R,Registrisse kantud,01.12.2015,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12961207,OÜ Kriipsik,OÜ,Osaühing,R,Registrisse kantud,09.12.2015,Pärnu linn,Pärnu maakond,Mikroettevõtja
-2026-12-20,12966127,Veerem OÜ,OÜ,Osaühing,R,Registrisse kantud,21.12.2015,,,
+2026-12-20,12966127,Veerem OÜ,OÜ,Osaühing,R,Registrisse kantud,21.12.2015,Kehtna vald,Rapla maakond,
 2026-12-20,12967687,Meat Leasing OÜ,OÜ,Osaühing,R,Registrisse kantud,22.12.2015,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12967807,A&A Remont OÜ,OÜ,Osaühing,R,Registrisse kantud,22.12.2015,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,12969367,Rahnu OÜ,OÜ,Osaühing,R,Registrisse kantud,29.12.2015,Viljandi vald,Viljandi maakond,Mikroettevõtja
@@ -912,7 +912,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,14111527,Lumen Ilusalong OÜ,OÜ,Osaühing,R,Registrisse kantud,12.09.2016,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,14112487,OÜ Ojapajo,OÜ,Osaühing,R,Registrisse kantud,12.09.2016,Rapla vald,Rapla maakond,Mikroettevõtja
 2026-12-20,14114167,NSR OÜ,OÜ,Osaühing,R,Registrisse kantud,14.09.2016,Tallinn,Harju maakond,
-2026-12-20,14117527,FIN Hunting OÜ,OÜ,Osaühing,R,Registrisse kantud,21.09.2016,Hiiumaa vald,Hiiu maakond,
+2026-12-20,14117527,FIN Hunting OÜ,OÜ,Osaühing,R,Registrisse kantud,21.09.2016,Pärnu linn,Pärnu maakond,
 2026-12-20,14119207,Ungrung OÜ,OÜ,Osaühing,R,Registrisse kantud,23.09.2016,Tori vald,Pärnu maakond,Mikroettevõtja
 2026-12-20,14121247,Hommiku Invest OÜ,OÜ,Osaühing,R,Registrisse kantud,27.09.2016,Tartu linn,Tartu maakond,Mikroettevõtja
 2026-12-20,14123887,Fabest Tech OÜ,OÜ,Osaühing,R,Registrisse kantud,30.09.2016,Tallinn,Harju maakond,Mikroettevõtja
@@ -943,7 +943,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,14169487,Centennial Hospitality OÜ,OÜ,Osaühing,R,Registrisse kantud,14.12.2016,Tallinn,Harju maakond,Väikeettevõtja
 2026-12-20,14169607,OÜ Tikk Teenus,OÜ,Osaühing,R,Registrisse kantud,14.12.2016,Võru vald,Võru maakond,Mikroettevõtja
 2026-12-20,14171047,Promediads Unlimited OÜ,OÜ,Osaühing,R,Registrisse kantud,19.12.2016,Tallinn,Harju maakond,
-2026-12-20,14174287,Oz mängutuba OÜ,OÜ,Osaühing,R,Registrisse kantud,25.12.2016,Harku vald,Harju maakond,Mikroettevõtja
+2026-12-20,14174287,Oz mängutuba OÜ,OÜ,Osaühing,R,Registrisse kantud,25.12.2016,Haapsalu linn,Lääne maakond,Mikroettevõtja
 2026-12-20,14174407,Lempart OÜ,OÜ,Osaühing,R,Registrisse kantud,27.12.2016,Kuusalu vald,Harju maakond,Mikroettevõtja
 2026-12-20,14175967,DEBRAAL OÜ,OÜ,Osaühing,R,Registrisse kantud,29.12.2016,Põlva vald,Põlva maakond,Mikroettevõtja
 2026-12-20,14177647,Unifreight OÜ,OÜ,Osaühing,R,Registrisse kantud,02.01.2017,Tallinn,Harju maakond,Mikroettevõtja
@@ -981,10 +981,10 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,14239087,KTPK Investeeringud OÜ,OÜ,Osaühing,R,Registrisse kantud,11.04.2017,Tapa vald,Lääne-Viru maakond,Mikroettevõtja
 2026-12-20,14239207,OÜ Andrus Mitti jalgpallikool,OÜ,Osaühing,R,Registrisse kantud,11.04.2017,Harku vald,Harju maakond,Mikroettevõtja
 2026-12-20,14244007,EfTEN Seljaku OÜ,OÜ,Osaühing,R,Registrisse kantud,20.04.2017,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,14245567,STTR OÜ,OÜ,Osaühing,R,Registrisse kantud,21.04.2017,,,
+2026-12-20,14245567,STTR OÜ,OÜ,Osaühing,R,Registrisse kantud,21.04.2017,Tallinn,Harju maakond,
 2026-12-20,14248927,Roadjack OÜ,OÜ,Osaühing,L,Likvideerimisel,26.04.2017,Lüganuse vald,Ida-Viru maakond,Väikeettevõtja
 2026-12-20,14250367,ASIS Consult Inkasso OÜ,OÜ,Osaühing,R,Registrisse kantud,28.04.2017,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,14252047,OÜ Forentest,OÜ,Osaühing,R,Registrisse kantud,02.05.2017,Vinni vald,Lääne-Viru maakond,Mikroettevõtja
+2026-12-20,14252047,OÜ Forentest,OÜ,Osaühing,R,Registrisse kantud,02.05.2017,Rakvere vald,Lääne-Viru maakond,Mikroettevõtja
 2026-12-20,14253727,Vicingi Capital OÜ,OÜ,Osaühing,R,Registrisse kantud,04.05.2017,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,14255287,Meital OÜ,OÜ,Osaühing,R,Registrisse kantud,08.05.2017,Saku vald,Harju maakond,Mikroettevõtja
 2026-12-20,14255407,KOD Engineering OÜ,OÜ,Osaühing,R,Registrisse kantud,08.05.2017,Saaremaa vald,Saare maakond,Mikroettevõtja
@@ -1014,7 +1014,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,14308687,DEMETRA HOLDING OÜ,OÜ,Osaühing,R,Registrisse kantud,09.08.2017,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,14310247,Andrimäe OÜ,OÜ,Osaühing,R,Registrisse kantud,10.08.2017,Võru vald,Võru maakond,Mikroettevõtja
 2026-12-20,14311927,OÜ Merelind,OÜ,Osaühing,R,Registrisse kantud,14.08.2017,Keila linn,Harju maakond,Mikroettevõtja
-2026-12-20,14313607,European Business Development Center OÜ,OÜ,Osaühing,R,Registrisse kantud,16.08.2017,,,Mikroettevõtja
+2026-12-20,14313607,European Business Development Center OÜ,OÜ,Osaühing,R,Registrisse kantud,16.08.2017,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,14314207,Flooring Team OÜ,OÜ,Osaühing,R,Registrisse kantud,17.08.2017,Tori vald,Pärnu maakond,Mikroettevõtja
 2026-12-20,14315167,Miller's Publishing OÜ,OÜ,Osaühing,R,Registrisse kantud,21.08.2017,Tori vald,Pärnu maakond,Mikroettevõtja
 2026-12-20,14323327,DHV Frakt OÜ,OÜ,Osaühing,R,Registrisse kantud,31.08.2017,Tallinn,Harju maakond,Mikroettevõtja
@@ -1024,7 +1024,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,14333047,INSTAPRINT OÜ,OÜ,Osaühing,R,Registrisse kantud,15.09.2017,Lääne-Harju vald,Harju maakond,Mikroettevõtja
 2026-12-20,14334727,Delusion OÜ,OÜ,Osaühing,R,Registrisse kantud,19.09.2017,Tartu linn,Tartu maakond,Mikroettevõtja
 2026-12-20,14336287,SMG Solutions OÜ,OÜ,Osaühing,R,Registrisse kantud,20.09.2017,Tallinn,Harju maakond,
-2026-12-20,14336407,J&T Hooldus OÜ,OÜ,Osaühing,R,Registrisse kantud,20.09.2017,Jõgeva vald,Jõgeva maakond,Mikroettevõtja
+2026-12-20,14336407,J&T Hooldus OÜ,OÜ,Osaühing,R,Registrisse kantud,20.09.2017,Pärnu linn,Pärnu maakond,Mikroettevõtja
 2026-12-20,14339647,Mirelia Finants OÜ,OÜ,Osaühing,R,Registrisse kantud,26.09.2017,Harku vald,Harju maakond,Mikroettevõtja
 2026-12-20,14340127,GV Invest Grupp UÜ,UÜ,Usaldusühing,L,Likvideerimisel,27.09.2017,Saaremaa vald,Saare maakond,
 2026-12-20,14341207,Enela Holding OÜ,OÜ,Osaühing,R,Registrisse kantud,28.09.2017,Viru-Nigula vald,Lääne-Viru maakond,Mikroettevõtja
@@ -1073,7 +1073,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,14430247,Pedaja mahetalu OÜ,OÜ,Osaühing,R,Registrisse kantud,15.02.2018,Kastre vald,Tartu maakond,Mikroettevõtja
 2026-12-20,14431927,Õhtu OÜ,OÜ,Osaühing,R,Registrisse kantud,19.02.2018,Rae vald,Harju maakond,Mikroettevõtja
 2026-12-20,14433487,Investeeringud ja kapital OÜ,OÜ,Osaühing,R,Registrisse kantud,20.02.2018,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,14433607,Envestio SI OÜ,OÜ,Osaühing,N,Pankrotis,21.02.2018,Tallinn,Harju maakond,
+2026-12-20,14433607,Envestio SI OÜ,OÜ,Osaühing,N,Pankrotis,21.02.2018,Rae vald,Harju maakond,
 2026-12-20,14435167,TMR Investments OÜ,OÜ,Osaühing,R,Registrisse kantud,22.02.2018,Pärnu linn,Pärnu maakond,Mikroettevõtja
 2026-12-20,14436847,Brand Equity OÜ,OÜ,Osaühing,R,Registrisse kantud,26.02.2018,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,14438527,Fontus OÜ,OÜ,Osaühing,R,Registrisse kantud,28.02.2018,Tartu linn,Tartu maakond,Mikroettevõtja
@@ -1130,7 +1130,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,14566567,Vaikneri OÜ,OÜ,Osaühing,R,Registrisse kantud,14.09.2018,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,14568247,Paigalduse Kiirabi OÜ,OÜ,Osaühing,R,Registrisse kantud,17.09.2018,Põlva vald,Põlva maakond,Mikroettevõtja
 2026-12-20,14571367,Toonklaas OÜ,OÜ,Osaühing,R,Registrisse kantud,21.09.2018,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,14573047,Lasterka OÜ,OÜ,Osaühing,R,Registrisse kantud,24.09.2018,,,Mikroettevõtja
+2026-12-20,14573047,Lasterka OÜ,OÜ,Osaühing,R,Registrisse kantud,24.09.2018,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,14574727,EXSCASH OÜ,OÜ,Osaühing,R,Registrisse kantud,26.09.2018,,,
 2026-12-20,14576287,BITCHEN FOUNDATION PTE OÜ,OÜ,Osaühing,R,Registrisse kantud,28.09.2018,,,
 2026-12-20,14581087,Familywood OÜ,OÜ,Osaühing,R,Registrisse kantud,05.10.2018,Türi vald,Järva maakond,Mikroettevõtja
@@ -1156,7 +1156,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,14623207,Merelto OÜ,OÜ,Osaühing,R,Registrisse kantud,10.12.2018,Kambja vald,Tartu maakond,Mikroettevõtja
 2026-12-20,14624767,OÜ West Baltics,OÜ,Osaühing,R,Registrisse kantud,12.12.2018,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,14626447,FLIP Projekt OÜ,OÜ,Osaühing,R,Registrisse kantud,14.12.2018,Pärnu linn,Pärnu maakond,Mikroettevõtja
-2026-12-20,14628127,Ndokniok Mbabang OÜ,OÜ,Osaühing,R,Registrisse kantud,18.12.2018,Tallinn,Harju maakond,Väikeettevõtja
+2026-12-20,14628127,Ndokniok Mbabang OÜ,OÜ,Osaühing,R,Registrisse kantud,18.12.2018,Luunja vald,Tartu maakond,Väikeettevõtja
 2026-12-20,14629687,Lavrinenk OÜ,OÜ,Osaühing,R,Registrisse kantud,20.12.2018,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,14629807,ELECTRONOISE OÜ,OÜ,Osaühing,R,Registrisse kantud,20.12.2018,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,14632927,switchbit OÜ,OÜ,Osaühing,R,Registrisse kantud,31.12.2018,Tallinn,Harju maakond,Mikroettevõtja
@@ -1258,7 +1258,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,14820847,InstaFix OÜ,OÜ,Osaühing,R,Registrisse kantud,07.10.2019,Tapa vald,Lääne-Viru maakond,Mikroettevõtja
 2026-12-20,14822527,Moodne Tordimeister OÜ,OÜ,Osaühing,R,Registrisse kantud,09.10.2019,Tartu linn,Tartu maakond,Mikroettevõtja
 2026-12-20,14824207,Riderracs OÜ,OÜ,Osaühing,R,Registrisse kantud,10.10.2019,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,14829127,HighEst Grupp OÜ,OÜ,Osaühing,R,Registrisse kantud,17.10.2019,Häädemeeste vald,Pärnu maakond,Mikroettevõtja
+2026-12-20,14829127,HighEst Grupp OÜ,OÜ,Osaühing,R,Registrisse kantud,17.10.2019,Pärnu linn,Pärnu maakond,Mikroettevõtja
 2026-12-20,14830567,Kullo-Veski OÜ,OÜ,Osaühing,R,Registrisse kantud,21.10.2019,Pärnu linn,Pärnu maakond,Mikroettevõtja
 2026-12-20,14832247,Aavmar OÜ,OÜ,Osaühing,R,Registrisse kantud,23.10.2019,Rakvere vald,Lääne-Viru maakond,Mikroettevõtja
 2026-12-20,14833927,Helmes Group AS,AS,Aktsiaselts,R,Registrisse kantud,24.10.2019,Tallinn,Harju maakond,Suurettevõtja
@@ -1309,7 +1309,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,14916487,Constelling OÜ,OÜ,Osaühing,R,Registrisse kantud,20.02.2020,Kohtla-Järve linn,Ida-Viru maakond,Mikroettevõtja
 2026-12-20,14916607,Pink Lake Oasis OÜ,OÜ,Osaühing,L,Likvideerimisel,20.02.2020,Kohila vald,Rapla maakond,Mikroettevõtja
 2026-12-20,14919847,Lauros OÜ,OÜ,Osaühing,R,Registrisse kantud,25.02.2020,Saarde vald,Pärnu maakond,Mikroettevõtja
-2026-12-20,14921407,Novadeal OÜ,OÜ,Osaühing,R,Registrisse kantud,26.02.2020,,,Mikroettevõtja
+2026-12-20,14921407,Novadeal OÜ,OÜ,Osaühing,R,Registrisse kantud,26.02.2020,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,14924647,BookerTeam OÜ,OÜ,Osaühing,L,Likvideerimisel,28.02.2020,Elva vald,Tartu maakond,
 2026-12-20,14926327,Massaažiterapeut OÜ,OÜ,Osaühing,R,Registrisse kantud,02.03.2020,Türi vald,Järva maakond,Mikroettevõtja
 2026-12-20,14927887,OÜ Projext Innovation,OÜ,Osaühing,R,Registrisse kantud,04.03.2020,Tallinn,Harju maakond,Väikeettevõtja
@@ -1376,7 +1376,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,16076407,OÜ Kuru Capital,OÜ,Osaühing,R,Registrisse kantud,15.10.2020,Tartu vald,Tartu maakond,Mikroettevõtja
 2026-12-20,16077967,DV Exchange OÜ,OÜ,Osaühing,R,Registrisse kantud,16.10.2020,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,16082767,JMV OÜ,OÜ,Osaühing,R,Registrisse kantud,23.10.2020,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,16086127,Varemoi Ehitus OÜ,OÜ,Osaühing,R,Registrisse kantud,29.10.2020,,,Väikeettevõtja
+2026-12-20,16086127,Varemoi Ehitus OÜ,OÜ,Osaühing,R,Registrisse kantud,29.10.2020,Tartu linn,Tartu maakond,Väikeettevõtja
 2026-12-20,16087687,K-Professional OÜ,OÜ,Osaühing,R,Registrisse kantud,30.10.2020,Pärnu linn,Pärnu maakond,Mikroettevõtja
 2026-12-20,16089367,RebelMike OÜ,OÜ,Osaühing,R,Registrisse kantud,02.11.2020,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,16090927,Alan Holding OÜ,OÜ,Osaühing,R,Registrisse kantud,04.11.2020,Vormsi vald,Lääne maakond,Mikroettevõtja
@@ -1450,7 +1450,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,16215487,Putki - JAKE OÜ,OÜ,Osaühing,R,Registrisse kantud,26.04.2021,Elva vald,Tartu maakond,Mikroettevõtja
 2026-12-20,16217167,Lutimba Mpitimbi OÜ,OÜ,Osaühing,R,Registrisse kantud,28.04.2021,Tallinn,Harju maakond,
 2026-12-20,16218847,MADVEN OÜ,OÜ,Osaühing,R,Registrisse kantud,30.04.2021,Tartu linn,Tartu maakond,Mikroettevõtja
-2026-12-20,16225327,GVOZDIEV VALERII OÜ,OÜ,Osaühing,R,Registrisse kantud,07.05.2021,,,Mikroettevõtja
+2026-12-20,16225327,GVOZDIEV VALERII OÜ,OÜ,Osaühing,R,Registrisse kantud,07.05.2021,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,16226887,LVR Projekt OÜ,OÜ,Osaühing,R,Registrisse kantud,11.05.2021,Kohila vald,Rapla maakond,Mikroettevõtja
 2026-12-20,16227007,Servlet.cloud OÜ,OÜ,Osaühing,R,Registrisse kantud,11.05.2021,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,16228567,Epilocal OÜ,OÜ,Osaühing,R,Registrisse kantud,12.05.2021,Tallinn,Harju maakond,Mikroettevõtja
@@ -1505,7 +1505,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,16317727,Siri Assets OÜ,OÜ,Osaühing,R,Registrisse kantud,16.09.2021,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,16319407,Maarjamaal OÜ,OÜ,Osaühing,R,Registrisse kantud,17.09.2021,Järva vald,Järva maakond,Mikroettevõtja
 2026-12-20,16320847,PauRest OÜ,OÜ,Osaühing,R,Registrisse kantud,20.09.2021,Nõo vald,Tartu maakond,Mikroettevõtja
-2026-12-20,16322527,Decolum OÜ,OÜ,Osaühing,R,Registrisse kantud,22.09.2021,Tallinn,Harju maakond,Mikroettevõtja
+2026-12-20,16322527,Decolum OÜ,OÜ,Osaühing,R,Registrisse kantud,22.09.2021,Pärnu linn,Pärnu maakond,Mikroettevõtja
 2026-12-20,16324087,Koogikonstruktor OÜ,OÜ,Osaühing,R,Registrisse kantud,23.09.2021,Luunja vald,Tartu maakond,Mikroettevõtja
 2026-12-20,16324207,Your Partners OÜ,OÜ,Osaühing,R,Registrisse kantud,23.09.2021,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,16325767,AKNAPARANDUS OÜ,OÜ,Osaühing,R,Registrisse kantud,27.09.2021,Tallinn,Harju maakond,Mikroettevõtja
@@ -1573,7 +1573,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,16444207,Onomastika OÜ,OÜ,Osaühing,R,Registrisse kantud,16.02.2022,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,16445767,Torm Consulting OÜ,OÜ,Osaühing,R,Registrisse kantud,18.02.2022,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,16447447,Olemus OÜ,OÜ,Osaühing,R,Registrisse kantud,22.02.2022,Jõelähtme vald,Harju maakond,Mikroettevõtja
-2026-12-20,16450567,Apulilicata Aquilzanelo OÜ,OÜ,Osaühing,R,Registrisse kantud,25.02.2022,Tallinn,Harju maakond,Mikroettevõtja
+2026-12-20,16450567,Apulilicata Aquilzanelo OÜ,OÜ,Osaühing,R,Registrisse kantud,25.02.2022,Keila linn,Harju maakond,Mikroettevõtja
 2026-12-20,16453927,Kapturall Solutions Estonia OÜ,OÜ,Osaühing,R,Registrisse kantud,03.03.2022,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,16455487,Global Avia Solutions OÜ,OÜ,Osaühing,R,Registrisse kantud,07.03.2022,,,Mikroettevõtja
 2026-12-20,16455607,ROS Vara OÜ,OÜ,Osaühing,R,Registrisse kantud,07.03.2022,Tallinn,Harju maakond,Mikroettevõtja
@@ -1693,7 +1693,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,16669567,TextCrafter OÜ,OÜ,Osaühing,R,Registrisse kantud,06.02.2023,Maardu linn,Harju maakond,Mikroettevõtja
 2026-12-20,16671127,Motowerk OÜ,OÜ,Osaühing,R,Registrisse kantud,07.02.2023,Kambja vald,Tartu maakond,Mikroettevõtja
 2026-12-20,16672687,Danico Grupp OÜ,OÜ,Osaühing,R,Registrisse kantud,09.02.2023,Kohila vald,Rapla maakond,Mikroettevõtja
-2026-12-20,16676047,Iga Ämma Unistus OÜ,OÜ,Osaühing,R,Registrisse kantud,14.02.2023,Jõhvi vald,Ida-Viru maakond,Mikroettevõtja
+2026-12-20,16676047,Iga Ämma Unistus OÜ,OÜ,Osaühing,R,Registrisse kantud,14.02.2023,Toila vald,Ida-Viru maakond,Mikroettevõtja
 2026-12-20,16677727,UpTown Synergies OÜ,OÜ,Osaühing,R,Registrisse kantud,15.02.2023,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,16679287,HUTOBU EXPORT IMPORT OÜ,OÜ,Osaühing,R,Registrisse kantud,17.02.2023,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,16680847,OÜ Mahla Arendus,OÜ,Osaühing,R,Registrisse kantud,21.02.2023,Tallinn,Harju maakond,Mikroettevõtja
@@ -1734,9 +1734,9 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,16750447,Alex Catering OÜ,OÜ,Osaühing,R,Registrisse kantud,01.06.2023,Narva linn,Ida-Viru maakond,Mikroettevõtja
 2026-12-20,16752127,Sabico OÜ,OÜ,Osaühing,R,Registrisse kantud,05.06.2023,Kiili vald,Harju maakond,Mikroettevõtja
 2026-12-20,16753687,InnovateSoft OÜ,OÜ,Osaühing,R,Registrisse kantud,06.06.2023,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,16753807,HippyGardens OÜ,OÜ,Osaühing,R,Registrisse kantud,06.06.2023,,,Mikroettevõtja
+2026-12-20,16753807,HippyGardens OÜ,OÜ,Osaühing,R,Registrisse kantud,06.06.2023,Pärnu linn,Pärnu maakond,Mikroettevõtja
 2026-12-20,16757047,P & M Koda OÜ,OÜ,Osaühing,R,Registrisse kantud,12.06.2023,Tartu linn,Tartu maakond,Mikroettevõtja
-2026-12-20,16758727,Luminary Ideas OÜ,OÜ,Osaühing,R,Registrisse kantud,13.06.2023,,,Mikroettevõtja
+2026-12-20,16758727,Luminary Ideas OÜ,OÜ,Osaühing,R,Registrisse kantud,13.06.2023,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,16760167,Dhalsson OÜ,OÜ,Osaühing,R,Registrisse kantud,15.06.2023,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,16761847,Teibikunn OÜ,OÜ,Osaühing,R,Registrisse kantud,19.06.2023,Võru vald,Võru maakond,Mikroettevõtja
 2026-12-20,16765087,Nitrodog OÜ,OÜ,Osaühing,R,Registrisse kantud,26.06.2023,Tallinn,Harju maakond,Mikroettevõtja
@@ -1956,7 +1956,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,17088967,Brenite OÜ,OÜ,Osaühing,R,Registrisse kantud,11.10.2024,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,17090527,Nikolaiev OÜ,OÜ,Osaühing,R,Registrisse kantud,14.10.2024,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,17092087,AVM Property OÜ,OÜ,Osaühing,R,Registrisse kantud,15.10.2024,Viimsi vald,Harju maakond,Mikroettevõtja
-2026-12-20,17092207,Steneric OÜ,OÜ,Osaühing,R,Registrisse kantud,15.10.2024,Kehtna vald,Rapla maakond,Mikroettevõtja
+2026-12-20,17092207,Steneric OÜ,OÜ,Osaühing,R,Registrisse kantud,15.10.2024,Kiili vald,Harju maakond,Mikroettevõtja
 2026-12-20,17093767,L. Pagliuca Football OÜ,OÜ,Osaühing,R,Registrisse kantud,17.10.2024,Tori vald,Pärnu maakond,Mikroettevõtja
 2026-12-20,17095447,Promilink OÜ,OÜ,Osaühing,R,Registrisse kantud,21.10.2024,Viljandi vald,Viljandi maakond,Mikroettevõtja
 2026-12-20,17097127,FutureAdventureDev OÜ,OÜ,Osaühing,R,Registrisse kantud,22.10.2024,Tallinn,Harju maakond,Mikroettevõtja
@@ -2005,7 +2005,7 @@ as_of_date,ariregistri_kood,nimi,oiguslik_vorm,oiguslik_vorm_tekstina,staatus,st
 2026-12-20,17156887,Maitseviis OÜ,OÜ,Osaühing,R,Registrisse kantud,16.01.2025,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,17157007,KoodCluster OÜ,OÜ,Osaühing,R,Registrisse kantud,16.01.2025,Tallinn,Harju maakond,
 2026-12-20,17158567,Norest Eiendom OÜ,OÜ,Osaühing,R,Registrisse kantud,20.01.2025,Tallinn,Harju maakond,Mikroettevõtja
-2026-12-20,17161807,Perearst Susi OÜ,OÜ,Osaühing,R,Registrisse kantud,23.01.2025,Hiiumaa vald,Hiiu maakond,Mikroettevõtja
+2026-12-20,17161807,Perearst Susi OÜ,OÜ,Osaühing,R,Registrisse kantud,23.01.2025,Tartu linn,Tartu maakond,Mikroettevõtja
 2026-12-20,17163367,Jete OÜ,OÜ,Osaühing,R,Registrisse kantud,24.01.2025,Kose vald,Harju maakond,
 2026-12-20,17165047,BTF Crafts OÜ,OÜ,Osaühing,R,Registrisse kantud,28.01.2025,Tallinn,Harju maakond,Mikroettevõtja
 2026-12-20,17166727,AFTEK Solutions OÜ,OÜ,Osaühing,L,Likvideerimisel,30.01.2025,Tallinn,Harju maakond,Mikroettevõtja

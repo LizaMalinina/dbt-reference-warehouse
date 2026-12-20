@@ -24,8 +24,8 @@ date, from records that carry real dates:
 * municipality,
   county         : the address stated in the latest annual report whose fiscal
                    period ended on or before the as-of date and that states an
-                   address; for the download date, the current registered
-                   address
+                   address; on the download date, the current registered
+                   address for companies no report has stated an address for
 * size_category  : "minimaalne kategooria andmete alusel" of the latest such
                    report that states a category
 * name,
@@ -294,7 +294,10 @@ def main() -> int:
                 if location[1]:
                     municipality, county = location
                 size_category = size_by_period.get((code, period_end)) or size_category
-            if as_of == download_date:
+            if as_of == download_date and not county:
+                # Only when no annual report states an address. Taking the
+                # register's address for every company on the last delivery
+                # would show a change wherever the two sources differ.
                 municipality, county = split_location(current_address.get("ehak_nimetus"))
             status_code, status_text = status_as_of(general.get("staatused") or [], as_of)
             states[as_of].append(
