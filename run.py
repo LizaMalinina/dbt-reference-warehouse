@@ -106,6 +106,10 @@ def check() -> None:
             "Naming, layering and documentation rules (scripts/check_standards.py)",
             [python, "scripts/check_standards.py"],
         ),
+        "checker self-tests": run_step(
+            "Tests of the standards checker itself (pytest)",
+            [python, "-m", "pytest", "-q", "scripts"],
+        ),
     }
     print("\n== Summary")
     for name, passed in results.items():

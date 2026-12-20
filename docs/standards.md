@@ -35,6 +35,10 @@ de-duplication and derived values belong in intermediate models.
 | K01 | The first column of a mart is its primary key and has `unique` and `not_null` tests. |
 | K02 | Every other `*_key` column of a fact has `not_null` and `relationships` tests. |
 
+The checker has its own tests: `scripts/test_check_standards.py` breaks a
+compliant manifest one rule at a time and asserts that exactly that rule
+fires, and that every rule in the table above has such a case.
+
 ### dbt-project-evaluator
 
 The package's own rules run as dbt tests with severity `error`. The ones this
