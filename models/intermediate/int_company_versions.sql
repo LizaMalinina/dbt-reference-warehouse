@@ -109,6 +109,30 @@ keyed as (
         is_current
     from bounded
 
+),
+
+-- Facts whose company is not (yet) in the register extract point to this row.
+unknown_member as (
+
+    select
+        {{ unknown_member_key() }} as company_key,
+        '-1' as registry_code,
+        'Unknown company' as company_name,
+        'N/A' as legal_form_code,
+        'Unknown' as legal_form_name,
+        'N/A' as status_code,
+        'Unknown' as status_name,
+        'Unknown' as municipality_name,
+        'Unknown' as county_name,
+        'Not reported' as size_category_name,
+        cast(null as date) as first_registered_on,
+        cast(1 as {{ dbt.type_int() }}) as version_number,
+        cast('{{ var("open_start_date") }}' as date) as valid_from,
+        cast('{{ var("open_end_date") }}' as date) as valid_to,
+        {{ to_boolean('1 = 1') }} as is_current
+
 )
 
 select * from keyed
+union all
+select * from unknown_member

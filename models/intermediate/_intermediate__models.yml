@@ -79,13 +79,15 @@ unit_tests:
     description: >
       A report must pick the company version that was valid on the last day of
       its fiscal period, not the current one. valid_from is inclusive and
-      valid_to exclusive.
+      valid_to exclusive. A report without any company version is kept and
+      points to the unknown company.
     model: int_annual_reports
     given:
       - input: ref('stg_business_register__annual_reports')
         rows:
           - {report_id: 1, registry_code: "100", fiscal_year: 2020, period_started_on: "2020-01-01", period_ended_on: "2020-12-31", submitted_on: "2021-06-30", is_consolidated: false, is_audited: false}
           - {report_id: 2, registry_code: "100", fiscal_year: 2021, period_started_on: "2021-01-01", period_ended_on: "2021-12-31", submitted_on: "2022-06-30", is_consolidated: false, is_audited: true}
+          - {report_id: 3, registry_code: "999", fiscal_year: 2021, period_started_on: "2021-01-01", period_ended_on: "2021-12-31", submitted_on: "2022-06-30", is_consolidated: false, is_audited: false}
       - input: ref('int_company_versions')
         rows:
           - {company_key: "first", registry_code: "100", valid_from: "1900-01-01", valid_to: "2021-12-31"}
@@ -96,3 +98,5 @@ unit_tests:
       rows:
         - {report_id: 1, company_key: "first", fiscal_period_days: 366, days_to_submit: 181, audit_status: "Not audited"}
         - {report_id: 2, company_key: "second", fiscal_period_days: 365, days_to_submit: 181, audit_status: "Audited"}
+        # registry code 999 has no company version: the report is kept under the unknown company (md5 of 'unknown')
+        - {report_id: 3, company_key: "ad921d60486366258809553a3db49a4a", fiscal_period_days: 365, days_to_submit: 181, audit_status: "Not audited"}

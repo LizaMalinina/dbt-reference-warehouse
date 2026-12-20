@@ -128,10 +128,13 @@ models:
         description: Destination country or remainder group, in Estonian.
         data_tests:
           - not_null
+          # warn, not error: an unmapped name still loads, under the unknown destination
           - relationships:
               arguments:
                 to: ref('seed_sales_destinations')
                 field: destination_name_et
+              config:
+                severity: warn
       - name: revenue_eur
         description: Sales revenue to the destination, in euros.
 

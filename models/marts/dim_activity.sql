@@ -38,3 +38,12 @@ left join divisions
     on
         with_division.classification_version = divisions.classification_version
         and with_division.division_code = divisions.division_code
+union all
+select
+    {{ unknown_member_key() }} as activity_key,
+    'N/A' as classification_version,
+    'N/A' as activity_code,
+    'Unknown activity' as activity_name_et,
+    '00' as division_code,
+    '?' as section_code,
+    'Unknown' as section_name

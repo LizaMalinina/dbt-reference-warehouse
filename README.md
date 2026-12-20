@@ -28,7 +28,7 @@ Other commands:
 
 | Command | What it does |
 |---|---|
-| `python run.py check` | sqlfluff, dbt-project-evaluator and the custom standards checks |
+| `python run.py check` | sqlfluff, dbt-project-evaluator, the custom standards checks and the checker's own tests |
 | `python run.py docs` | generates the dbt docs site in `target/` (`dbt docs serve` to browse) |
 | `pre-commit install` | runs lint and standards checks before each commit |
 
@@ -98,12 +98,12 @@ erDiagram
 
 | Table | Grain | Rows |
 |---|---|---|
-| `fct_annual_reports` | one row per filed annual report | 10,344 |
+| `fct_annual_reports` (incremental) | one row per filed annual report | 10,344 |
 | `fct_revenue_by_activity` | one row per annual report and activity code | 10,610 |
 | `fct_revenue_by_destination` | one row per annual report and destination | 5,741 |
-| `dim_company` (Type 2) | one row per company and version | 4,243 |
-| `dim_activity` | one row per classification version and activity code | 2,121 |
-| `dim_destination` | one row per country or remainder group | 92 |
+| `dim_company` (Type 2) | one row per company and version, plus the unknown company | 4,244 |
+| `dim_activity` | one row per classification version and activity code, plus the unknown activity | 2,122 |
+| `dim_destination` | one row per country or remainder group, plus the unknown destination | 93 |
 | `dim_report_profile` (junk dimension) | one row per combination of report attributes | 13 |
 | `dim_date` | one row per day, 2018 to 2027 | 3,652 |
 
@@ -138,6 +138,19 @@ last day of the fiscal period, so a report for 2021 is attributed to the size
 category and county the company had at the end of 2021, not today's.
 
 1,417 of the 2,374 companies have more than one version.
+
+### Missing dimension members and incremental loading
+
+Every dimension except `dim_date` and the junk dimension has an "unknown" row
+with the key from `macros/unknown_member_key.sql`. The intermediate models use
+left joins and fall back to that key, so a report whose company, activity code
+or destination is missing is kept and visible instead of being dropped by an
+inner join. In this extract no fact row uses it; the unit test on
+`int_annual_reports` covers the case.
+
+`fct_annual_reports` is built incrementally. A run loads the reports filed on
+or after the latest filing date already in the table, and `unique_key` makes
+reloading that day idempotent. Running it twice leaves 10,344 rows.
 
 ## Data
 
@@ -182,7 +195,8 @@ Where they run:
 
 - **Locally:** `python run.py check`, or automatically with `pre-commit install`.
 - **On every pull request:** `.github/workflows/ci.yml` runs `python run.py check`,
-  `python run.py build` and `python run.py docs`; any breach fails the job.
+  `python run.py build` and `python run.py docs` on Ubuntu; any breach fails
+  the job.
 
 [docs/standards-breach-demo.md](docs/standards-breach-demo.md) shows a breach
 (branch `demo/standards-breach`) and the failure output it produces.
@@ -220,14 +234,11 @@ Register under CC BY 4.0, see [Data](#data).
   revenue by activity differ by more than one euro in the published data.
   `warn_destination_revenue_differs_from_activity_revenue` reports this
   without failing the build.
-- **No unknown-member rows.** Every fact row finds its dimension rows in this
-  extract, and `relationships` tests fail the build if that stops being true.
-  A production model would add default rows for late-arriving dimensions.
+- **Incremental fact and Type 2.** `fct_annual_reports` keeps the company
+  version it was loaded with. A later correction of the company history only
+  reaches old rows through `dbt build --full-refresh`.
 - **EU membership** in `dim_destination` is as of 2026 and not time-dependent.
-- **Fabric target is untested**; only `dbt parse` has been run against the
-  adapter. See [docs/fabric-target.md](docs/fabric-target.md).
-- **CI has not run on GitHub.** The repository has not been pushed, so the
-  workflow file is unexecuted. Its commands were run locally on Windows with
-  Python 3.11; the workflow uses Ubuntu.
+- **Fabric target is untested** (#5); only `dbt parse` has been run against
+  the adapter. See [docs/fabric-target.md](docs/fabric-target.md).
 - **Tool versions.** Pinned to dbt Core 1.12 and dbt-project-evaluator 1.4.1,
-  because evaluator 2.x requires dbt Core v2.
+  because evaluator 2.x requires dbt Core v2 (#6).

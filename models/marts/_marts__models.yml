@@ -4,7 +4,8 @@ models:
   - name: dim_company
     description: >
       Companies of the Estonian business register, as a Type 2 dimension. One
-      row per company and version. A new version starts when the status,
+      row per company and version, plus one row for the unknown company
+      (registry code -1), which facts point to when their company is missing. A new version starts when the status,
       municipality, county or size category of a company changes. Facts join
       to the version valid on the last day of the fiscal period. Name and legal
       form are the current values on every version, because the register does
@@ -40,6 +41,8 @@ models:
               arguments:
                 to: ref('seed_legal_forms')
                 field: legal_form_code
+              config:
+                where: "registry_code <> '-1'"
       - name: legal_form_name
         description: English name of the legal form.
         data_type: varchar(100)
@@ -52,7 +55,7 @@ models:
           - not_null
           - accepted_values:
               arguments:
-                values: ["R", "L", "N", "K"]
+                values: ["R", "L", "N", "K", "N/A"]
       - name: status_name
         description: English name of the register status during the version.
         data_type: varchar(100)
@@ -166,7 +169,8 @@ models:
       Economic activities of the Estonian classification EMTAK (the national
       version of NACE). One row per classification version and activity code.
       Codes of EMTAK 2008 and EMTAK 2025 are separate rows because the two
-      versions are not comparable code by code.
+      versions are not comparable code by code. One extra row (N/A) is the
+      unknown activity.
     config:
       contract:
         enforced: true
@@ -186,7 +190,7 @@ models:
           - not_null
           - accepted_values:
               arguments:
-                values: ["EMTAK 2008", "EMTAK 2025"]
+                values: ["EMTAK 2008", "EMTAK 2025", "N/A"]
       - name: activity_code
         description: Activity code, four or five digits.
         data_type: varchar(10)
@@ -216,8 +220,8 @@ models:
   - name: dim_destination
     description: >
       Destinations of sales revenue as stated in annual reports. One row per
-      destination: a country, or one of two remainder groups that reports use
-      for unspecified countries.
+      destination: a country, one of two remainder groups that reports use
+      for unspecified countries, or the unknown destination (N/A).
     config:
       contract:
         enforced: true
@@ -248,7 +252,7 @@ models:
           - not_null
           - accepted_values:
               arguments:
-                values: ["Domestic", "European Union", "Outside the European Union"]
+                values: ["Domestic", "European Union", "Outside the European Union", "Unknown"]
       - name: destination_type
         description: Country, or Unspecified remainder for the remainder groups.
         data_type: varchar(50)
@@ -256,7 +260,7 @@ models:
           - not_null
           - accepted_values:
               arguments:
-                values: ["Country", "Unspecified remainder"]
+                values: ["Country", "Unspecified remainder", "Unknown"]
 
   - name: dim_report_profile
     description: >
@@ -304,7 +308,9 @@ models:
     description: >
       Annual reports filed with the business register. Grain: one row per
       filed annual report. Measures describe the fiscal period and how long
-      the company took to file.
+      the company took to file. Built incrementally: a run adds the reports
+      filed since the latest filing date already loaded. The company version
+      is fixed when the row is loaded; use a full refresh to restate it.
     config:
       contract:
         enforced: true

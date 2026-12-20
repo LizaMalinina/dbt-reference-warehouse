@@ -28,10 +28,11 @@ mapped as (
 
     select
         revenue_by_country.report_id,
-        sales_destinations.destination_code,
+        -- a name that is missing from the seed is kept under the unknown destination
+        coalesce(sales_destinations.destination_code, 'N/A') as destination_code,
         revenue_by_country.revenue_eur
     from revenue_by_country
-    inner join sales_destinations
+    left join sales_destinations
         on revenue_by_country.destination_name_et = sales_destinations.destination_name_et
 
 ),
@@ -52,7 +53,10 @@ keyed as (
     select
         {{ dbt_utils.generate_surrogate_key(['summed.report_id', 'summed.destination_code']) }}
             as revenue_by_destination_key,
-        {{ dbt_utils.generate_surrogate_key(['summed.destination_code']) }} as destination_key,
+        case
+            when summed.destination_code = 'N/A' then {{ unknown_member_key() }}
+            else {{ dbt_utils.generate_surrogate_key(['summed.destination_code']) }}
+        end as destination_key,
         summed.report_id,
         annual_reports.company_key,
         annual_reports.period_end_date_key,
