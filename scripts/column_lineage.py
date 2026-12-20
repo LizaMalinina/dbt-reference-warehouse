@@ -37,6 +37,7 @@ import sqlglot
 from sqlglot import exp
 from sqlglot.lineage import lineage
 from sqlglot.optimizer.qualify import qualify
+from sqlglot.optimizer.scope import Scope, traverse_scope
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "target" / "manifest.json"
@@ -45,6 +46,8 @@ DICTIONARY = ROOT / "docs" / "data-dictionary.md"
 LEAF_TYPES = ("source", "seed")
 MAX_VALUE = 60  # expressions that read no column are shown up to this length
 DIALECTS = {"sqlserver": "tsql", "synapse": "tsql", "fabric": "tsql"}  # dbt adapter -> sqlglot dialect, where the names differ
+# Where a column decides which rows a query returns, rather than what a value is made from.
+ROW_CLAUSES = {"joins": "join", "where": "filter", "having": "filter", "qualify": "filter", "group": "group by", "order": "order by"}
 LAST_IDENTIFIER = re.compile(r'(?:"((?:[^"]|"")*)"|\[([^\]]*)\]|`([^`]*)`|([^."\[\]`]+))$')
 
 
@@ -57,6 +60,13 @@ def column_free_value(expression: exp.Expression, dialect: str) -> tuple[str, bo
     if len(text) > MAX_VALUE:
         text = text[:MAX_VALUE] + "…"
     return text, isinstance(inner, (exp.Literal, exp.Null, exp.Boolean))
+
+
+def select_branches(scope: Scope) -> list[Scope]:
+    """The SELECTs a scope is made of: itself, or every branch of a union, left to right."""
+    if isinstance(scope.expression, exp.Select):
+        return [scope]
+    return [branch for part in scope.set_operation_scopes for branch in select_branches(part)]
 
 
 def short(uid: str) -> str:
@@ -88,6 +98,9 @@ class Project:
                                  if node["resource_type"] in ("model", "snapshot") and not node.get("compiled_code"))
         self._memo: dict[tuple, object] = {}
         self.columns: dict[str, list[str]] = {}
+        # row_uses[node] = {(parent uid, column, clause)}: columns the node uses to join, filter, group or order rows
+        self.row_uses: dict[str, set[tuple[str, str, str]]] = {}
+        self.row_uses_unknown: set[str] = set()  # nodes whose SQL was read but whose row uses could not be worked out
         # direct[node][column] = {"kind": ..., "from": [(parent uid, column)], "note": ...}
         self.direct: dict[str, dict[str, dict]] = {}
         for uid in self._ordered():
@@ -185,6 +198,10 @@ class Project:
             return
         self.columns[uid] = list(dict.fromkeys(outputs))
         self.direct[uid] = {}
+        try:
+            self.row_uses[uid] = self._row_uses(uid, tree)
+        except Exception:  # say that it is not known, rather than report no uses
+            self.row_uses_unknown.add(uid)
         for column in self.columns[uid]:
             if outputs.count(column) > 1:  # the database would rename all but one of them
                 self.direct[uid][column] = {"kind": "unresolved", "from": [], "note": f"the model outputs {outputs.count(column)} columns named {column}"}
@@ -245,6 +262,45 @@ class Project:
             return {"kind": "derived", **entry}
         same_name = all(col.lower() == column.lower() for _parent, col in parents)
         return {"kind": "copied" if same_name else "renamed", **entry}
+
+    def _row_uses(self, uid: str, tree: exp.Expression) -> set[tuple[str, str, str]]:
+        """Columns of other relations that a query uses to join, filter, group or order its rows.
+
+        A column named in such a clause is followed through the CTEs and subqueries
+        of the same query down to the relations it selects from.
+        """
+
+        def base_columns(scope: Scope, column: exp.Column, seen: frozenset = frozenset()) -> set[tuple[str, str]]:
+            source = scope.sources.get(column.table)
+            if isinstance(source, exp.Table):
+                parent = self._relation_of(source)
+                name = self._spelling(parent, column.name) if parent and parent != uid else None
+                return {(parent, name)} if name else set()
+            if not isinstance(source, Scope) or (id(source), column.name) in seen:
+                return set()
+            seen = seen | {(id(source), column.name)}
+            found: set[tuple[str, str]] = set()
+            branches = select_branches(source)
+            if not branches:
+                return set()
+            position = next((i for i, n in enumerate(branches[0].expression.named_selects) if n.lower() == column.name.lower()), None)
+            for branch in branches:  # the branches of a union line up by position
+                selects = branch.expression.selects
+                if position is not None and position < len(selects):
+                    for inner in selects[position].find_all(exp.Column):
+                        found |= base_columns(branch, inner, seen)
+            return found
+
+        uses: set[tuple[str, str, str]] = set()
+        for scope in traverse_scope(tree):
+            for column in scope.columns:
+                node = column
+                while node.parent is not None and node.parent is not scope.expression:
+                    node = node.parent
+                clause = ROW_CLAUSES.get(node.arg_key or "")
+                if clause:
+                    uses |= {(parent, name, clause) for parent, name in base_columns(scope, column)}
+        return uses
 
     def _spelling(self, parent: str, name: str) -> str | None:
         """A column of `parent` as the project spells it; None if it has no such column.
@@ -384,6 +440,16 @@ class Project:
         return sorted((node, column) for node, columns in self.direct.items() if uid in self.ancestors(node)
                       for column, entry in columns.items() if entry["kind"] == "unresolved")
 
+    def used_for_rows(self, uid: str, column: str) -> list[tuple[str, str, str]]:
+        """Models whose rows depend on a column without any of their values being computed from it alone.
+
+        Returns (model, clause, the column the model names there). The column is followed downstream
+        first, so a join on a renamed copy of a source column is a use of the source column.
+        """
+        reached = {(uid, column), *self.impact_of(uid, column)}
+        return sorted({(node, clause, f"{short(parent)}.{name}") for node, uses in self.row_uses.items()
+                       for parent, name, clause in uses if (parent, name) in reached})
+
     def impact_of(self, uid: str, column: str) -> list[tuple[str, str]]:
         """Every column downstream of a column."""
         hit: set[tuple[str, str]] = set()
@@ -417,6 +483,7 @@ class Project:
         for uid in sorted(self.nodes):
             out[short(uid)] = {
                 "type": self.nodes[uid]["resource_type"],
+                "row_uses": [{"column": f"{short(parent)}.{name}", "clause": clause} for parent, name, clause in sorted(self.row_uses.get(uid, ()))],
                 "columns": {
                     column: {
                         "kind": self.overall_kind(uid, column),
@@ -530,7 +597,13 @@ def main() -> int:
             print(f"{len(untraced)} more could not be traced and may depend on it (verify manually):")
             for node, name in untraced:
                 print(f"  {short(node)}.{name}")
-        print("Columns that use it only to join or filter rows are not lineage and are not listed.")
+        users = project.used_for_rows(uid, column)
+        print(f"{len({node for node, _clause, _via in users})} model(s) use it to join, filter, group or order their rows (this is not lineage):")
+        for node, clause, via in users:
+            print(f"  {short(node)}: {clause} on {via}")
+        unknown = sorted(short(node) for node in project.row_uses_unknown if uid in project.ancestors(node))
+        if unknown:
+            print(f"Row uses could not be worked out for: {', '.join(unknown)} (verify manually)")
     if args.upstream or args.impact:
         return 0
 

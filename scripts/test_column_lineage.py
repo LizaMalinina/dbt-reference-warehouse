@@ -291,3 +291,50 @@ def test_many_models_in_a_row_are_answered_quickly(manifest):
 
 def short_name(uid):
     return uid.split(".", 2)[2]
+
+
+# ---- columns that decide rows: joins, filters, grouping
+
+def test_join_keys_are_reported_as_row_uses_not_as_lineage(manifest):
+    p = Project(manifest)
+    orders, stg, joined, countries = "source.demo.shop.orders", f"model.{P}.stg_shop__orders", f"model.{P}.int_orders", f"seed.{P}.countries"
+    assert p.row_uses[joined] == {(stg, "customer_code", "join"), (countries, "code", "join")}
+    assert p.row_uses[stg] == set() and p.row_uses_unknown == set()
+    # the staging model renames cust to customer_code: the join downstream is a use of the source column
+    assert p.used_for_rows(orders, "cust") == [(joined, "join", "stg_shop__orders.customer_code")]
+    assert p.used_for_rows(countries, "code") == [(joined, "join", "countries.code")]
+    assert p.used_for_rows(orders, "amt") == []
+    assert (MART, "country") not in p.impact_of(orders, "cust")  # still not lineage
+
+
+def test_row_uses_are_followed_through_ctes_subqueries_and_unions(manifest):
+    b = rel("ref", "countries")
+    p = mart(manifest, f"""
+        with s as (select * from {A}),
+        both as (select id as k, tax as v from s union all select cust, amt from s),
+        flagged as (select k, v from both where v > 0)
+        select max(f.k) as order_id, count(*) as gross, s.cust as country, 1 as one
+        from flagged as f inner join s on f.k = s.id
+        where exists (select 1 from {b} as c where c.code = s.cust)
+        group by s.cust having max(s.loaded) is not null""", parents=("source.demo.shop.orders", f"seed.{P}.countries"))
+    src, seed = "source.demo.shop.orders", f"seed.{P}.countries"
+    assert p.row_uses[MART] == {
+        (src, "tax", "filter"), (src, "amt", "filter"),  # v in the union is tax in one branch and amt in the other
+        (src, "id", "join"), (src, "cust", "join"),  # k likewise; and s.id on the other side of the join
+        (src, "cust", "filter"), (seed, "code", "filter"),  # the correlated EXISTS
+        (src, "cust", "group by"), (src, "loaded", "filter")}
+    assert [(short_name(m), c) for m, c, _via in p.used_for_rows(src, "loaded")] == [("fct_orders", "filter")]
+
+
+def test_a_model_whose_sql_cannot_be_read_claims_no_row_uses(manifest):
+    manifest["nodes"][f"model.{P}.int_orders"]["compiled_code"] = "select order_id from ("
+    p = Project(manifest)
+    joined = f"model.{P}.int_orders"
+    assert joined not in p.row_uses and p.used_for_rows("source.demo.shop.orders", "cust") == []
+    assert (MART, "gross") in p.untraced_below("source.demo.shop.orders")  # what is behind it is listed as untraced instead
+
+
+def test_row_uses_are_part_of_the_json_output(manifest):
+    out = Project(manifest).as_json()
+    assert out["int_orders"]["row_uses"] == [{"column": "stg_shop__orders.customer_code", "clause": "join"}, {"column": "countries.code", "clause": "join"}]
+    assert out["fct_orders"]["row_uses"] == []
