@@ -59,7 +59,7 @@ joined as (
     select
         measured.report_id,
         measured.registry_code,
-        company_versions.company_key,
+        coalesce(company_versions.company_key, {{ unknown_member_key() }}) as company_key,
         measured.fiscal_year,
         measured.period_started_on,
         measured.period_ended_on,
@@ -70,8 +70,9 @@ joined as (
         measured.days_to_submit,
         coalesce(size_categories.size_category_name, 'Not reported') as reporting_size_category_name
     from measured
-    -- Point-in-time join: valid_from is inclusive, valid_to exclusive.
-    inner join company_versions
+    -- Point-in-time join: valid_from is inclusive, valid_to exclusive. A report
+    -- whose company has no version is kept and points to the unknown company.
+    left join company_versions
         on
             measured.registry_code = company_versions.registry_code
             and measured.period_ended_on >= company_versions.valid_from

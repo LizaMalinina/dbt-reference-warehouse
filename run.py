@@ -106,6 +106,10 @@ def check() -> None:
             "Naming, layering and documentation rules (scripts/check_standards.py)",
             [python, "scripts/check_standards.py"],
         ),
+        "checker self-tests": run_step(
+            "Tests of the standards checker itself (pytest)",
+            [python, "-m", "pytest", "-q", "scripts"],
+        ),
     }
     print("\n== Summary")
     for name, passed in results.items():
@@ -115,7 +119,9 @@ def check() -> None:
 
 
 def docs() -> None:
-    dbt("docs", "generate")
+    # The evaluator's own models are not part of the documented warehouse, and
+    # they only exist after `check` has run against the current database.
+    dbt("docs", "generate", "--exclude", EVALUATOR, EXCEPTIONS_SEED)
 
 
 def main() -> None:

@@ -27,9 +27,9 @@ python run.py build
 
 These are the two commands the CI workflow runs (`.github/workflows/ci.yml`),
 so a pull request from this branch fails both the "Standards" and the "Build
-and test" steps. The output below was captured locally on Windows with those
-commands. The workflow itself has not been run on GitHub, because this
-repository has not been pushed.
+and test" steps. Pull request #1 is that branch, and its CI run on GitHub
+fails. The output below was captured locally on Windows with the same
+commands.
 
 ## `python run.py check` (exit code 1)
 
