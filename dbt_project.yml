@@ -1,0 +1,69 @@
+name: reference_warehouse
+version: "1.0.0"
+config-version: 2
+profile: reference_warehouse
+require-dbt-version: [">=1.9.0", "<2.0.0"]
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+clean-targets: ["target", "dbt_packages"]
+
+flags:
+  require_ref_searches_node_package_before_root: true
+  duckdb_float_as_double: true
+
+vars:
+  # First and last day of dim_date.
+  date_spine_start: "2018-01-01"
+  date_spine_end: "2028-01-01"
+  # A Type 2 version that is the first one seen for a company is treated as
+  # valid from this date, so that earlier facts still find a version.
+  open_start_date: "1900-01-01"
+  open_end_date: "9999-12-31"
+
+models:
+  reference_warehouse:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+      +contract:
+        enforced: true
+  dbt_project_evaluator:
+    +schema: project_evaluator
+    marts:
+      tests:
+        # The sources are static open data files with no load timestamp, so a
+        # freshness check has nothing to measure. See docs/standards.md.
+        fct_sources_without_freshness:
+          +enabled: false
+
+seeds:
+  reference_warehouse:
+    +schema: reference
+    seed_nace_divisions:
+      +column_types:
+        division_code: varchar(2)
+    dbt_project_evaluator_exceptions:
+      +schema: project_evaluator
+  dbt_project_evaluator:
+    +schema: project_evaluator
+    # Replaced by seeds/dbt_project_evaluator_exceptions.csv in this project.
+    dbt_project_evaluator_exceptions:
+      +enabled: false
+
+snapshots:
+  reference_warehouse:
+    +schema: snapshots
+
+data_tests:
+  dbt_project_evaluator:
+    +severity: error

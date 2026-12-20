@@ -1,0 +1,2 @@
+# Optional, for the untested Microsoft Fabric Warehouse target. See docs/fabric-target.md.
+dbt-fabric==1.12.0

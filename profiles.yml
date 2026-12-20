@@ -1,0 +1,26 @@
+# Kept in the repository so that a fresh clone runs with no setup.
+# Nothing in this file is secret: the Fabric target reads everything from
+# environment variables.
+reference_warehouse:
+  target: dev
+  outputs:
+    # Local DuckDB file. This is the only target that has been run.
+    dev:
+      type: duckdb
+      path: warehouse.duckdb
+      schema: main
+      threads: 4
+
+    # Microsoft Fabric Warehouse. UNTESTED: this target has never been
+    # connected to a warehouse. See docs/fabric-target.md before using it.
+    fabric:
+      type: fabric
+      driver: "ODBC Driver 18 for SQL Server"
+      host: "{{ env_var('FABRIC_SQL_ENDPOINT', 'not-set') }}"
+      database: "{{ env_var('FABRIC_WAREHOUSE', 'not-set') }}"
+      schema: dbo
+      authentication: ServicePrincipal
+      tenant_id: "{{ env_var('FABRIC_TENANT_ID', 'not-set') }}"
+      client_id: "{{ env_var('FABRIC_CLIENT_ID', 'not-set') }}"
+      client_secret: "{{ env_var('FABRIC_CLIENT_SECRET', 'not-set') }}"
+      threads: 4
