@@ -1,0 +1,135 @@
+version: 2
+
+sources:
+  - name: business_register
+    description: >
+      Open data of the Estonian e-Business Register, landed as text in the raw
+      schema. Column names are the publisher's (Estonian). A sampled extract is
+      kept in data/raw; scripts/fetch_data.py documents how it was produced.
+    schema: raw
+    tables:
+      - name: company_states
+        description: >
+          Current state of each company, one row per company. The table is
+          replaced on every delivery, so it holds one as-of date at a time;
+          history is kept by the snapshot built on it. For past dates the
+          deliveries are rebuilt from dated register records (see the README).
+        columns:
+          - name: as_of_date
+            description: Date the delivered state refers to (yyyy-mm-dd).
+            data_tests:
+              - not_null
+          - name: ariregistri_kood
+            description: Registry code, the register's identifier of a legal entity.
+            data_tests:
+              - not_null
+              - unique
+          - name: nimi
+            description: Business name.
+          - name: oiguslik_vorm
+            description: Legal form code, for example OÜ.
+          - name: oiguslik_vorm_tekstina
+            description: Legal form in Estonian.
+          - name: staatus
+            description: Register status code (R, L, N or K).
+          - name: staatus_tekstina
+            description: Register status in Estonian.
+          - name: esmaregistreerimise_kpv
+            description: Date of first registration (dd.mm.yyyy).
+          - name: municipality
+            description: Municipality of the registered address, in Estonian.
+          - name: county
+            description: County of the registered address, in Estonian.
+          - name: size_category
+            description: Size category from the latest annual report, in Estonian.
+
+      - name: annual_reports
+        description: General data of filed annual reports, one row per report.
+        columns:
+          - name: report_id
+            description: Identifier of the annual report.
+            data_tests:
+              - not_null
+              - unique
+          - name: registrikood
+            description: Registry code of the filing company.
+            data_tests:
+              - not_null
+          - name: oiguslik_vorm
+            description: Legal form code of the filing company.
+          - name: aruandeaasta
+            description: Fiscal year the report covers.
+          - name: kas_konsolideeritud
+            description: Whether the report is consolidated (Jah or Ei).
+          - name: period_start
+            description: First day of the fiscal period (dd.mm.yyyy).
+          - name: period_end
+            description: Last day of the fiscal period (dd.mm.yyyy).
+          - name: esitatud_kpv
+            description: Date the report was filed (dd.mm.yyyy).
+          - name: kas_auditeeritud
+            description: Whether the report was audited (Jah or Ei).
+          - name: valitud_aruanne_kategooria
+            description: Size category the company chose to report under, in Estonian.
+          - name: minimaalne_kategooria_andmete_alusel
+            description: Smallest size category the reported figures allow, in Estonian.
+
+      - name: report_revenue_by_activity
+        description: >
+          Sales revenue of an annual report split by economic activity, one row
+          per report and activity code.
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [report_id, emtak_version, emtak]
+        columns:
+          - name: report_id
+            description: Identifier of the annual report.
+            data_tests:
+              - not_null
+          - name: emtak
+            description: Economic activity code (EMTAK, the Estonian version of NACE).
+            data_tests:
+              - not_null
+          - name: jaotatud_myygitulu
+            description: Sales revenue allocated to the activity, in euros.
+          - name: pohitegevusala
+            description: Whether this is the main activity of the report (jah or ei).
+          - name: emtak_version
+            description: Classification version the code belongs to.
+            data_tests:
+              - not_null
+
+      - name: report_revenue_by_country
+        description: >
+          Sales revenue of an annual report split by destination country. A
+          report can repeat a country, so the table has no unique key.
+        columns:
+          - name: report_id
+            description: Identifier of the annual report.
+            data_tests:
+              - not_null
+          - name: riigi_nimetus
+            description: Destination country or remainder group, in Estonian.
+            data_tests:
+              - not_null
+          - name: myygitulu
+            description: Sales revenue to the destination, in euros.
+
+      - name: emtak_activities
+        description: Economic activity codes and their Estonian names, per classification version.
+        data_tests:
+          - dbt_utils.unique_combination_of_columns:
+              arguments:
+                combination_of_columns: [emtak_version, emtak]
+        columns:
+          - name: emtak_version
+            description: Classification version (EMTAK 2008 or EMTAK 2025).
+            data_tests:
+              - not_null
+          - name: emtak
+            description: Economic activity code.
+            data_tests:
+              - not_null
+          - name: emtak_tekstina
+            description: Name of the activity in Estonian.
