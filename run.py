@@ -115,7 +115,9 @@ def check() -> None:
 
 
 def docs() -> None:
-    dbt("docs", "generate")
+    # The evaluator's own models are not part of the documented warehouse, and
+    # they only exist after `check` has run against the current database.
+    dbt("docs", "generate", "--exclude", EVALUATOR, EXCEPTIONS_SEED)
 
 
 def main() -> None:
