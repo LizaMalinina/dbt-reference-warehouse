@@ -1,0 +1,5 @@
+status_code,status_name
+R,Entered in the register
+L,In liquidation
+N,Bankrupt
+K,Deleted from the register

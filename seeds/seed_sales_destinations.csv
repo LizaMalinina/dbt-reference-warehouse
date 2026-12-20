@@ -1,0 +1,94 @@
+destination_name_et,destination_code,destination_name,destination_group,destination_type
+Albaania,AL,Albania,Outside the European Union,Country
+Ameerika Ühendriigid,US,United States,Outside the European Union,Country
+Araabia Ühendemiraadid,AE,United Arab Emirates,Outside the European Union,Country
+Argentina,AR,Argentina,Outside the European Union,Country
+Armeenia,AM,Armenia,Outside the European Union,Country
+Aserbaidžaan,AZ,Azerbaijan,Outside the European Union,Country
+Austraalia,AU,Australia,Outside the European Union,Country
+Austria,AT,Austria,European Union,Country
+Belgia,BE,Belgium,European Union,Country
+Benin,BJ,Benin,Outside the European Union,Country
+Bosnia ja Hertsegoviina,BA,Bosnia and Herzegovina,Outside the European Union,Country
+Brasiilia,BR,Brazil,Outside the European Union,Country
+Briti Neitsisaared,VG,British Virgin Islands,Outside the European Union,Country
+Bulgaaria,BG,Bulgaria,European Union,Country
+Eesti,EE,Estonia,Domestic,Country
+Egiptus,EG,Egypt,Outside the European Union,Country
+Fääri saared,FO,Faroe Islands,Outside the European Union,Country
+Ghana,GH,Ghana,Outside the European Union,Country
+Gibraltar,GI,Gibraltar,Outside the European Union,Country
+Gruusia,GE,Georgia,Outside the European Union,Country
+Guernsey,GG,Guernsey,Outside the European Union,Country
+Hiina,CN,China,Outside the European Union,Country
+Hispaania,ES,Spain,European Union,Country
+Holland,NL,Netherlands,European Union,Country
+Hongkong,HK,Hong Kong,Outside the European Union,Country
+Horvaatia,HR,Croatia,European Union,Country
+Iirimaa,IE,Ireland,European Union,Country
+Iisrael,IL,Israel,Outside the European Union,Country
+India,IN,India,Outside the European Union,Country
+Indoneesia,ID,Indonesia,Outside the European Union,Country
+Iraan,IR,Iran,Outside the European Union,Country
+Island,IS,Iceland,Outside the European Union,Country
+Itaalia,IT,Italy,European Union,Country
+Jaapan,JP,Japan,Outside the European Union,Country
+Jeemen,YE,Yemen,Outside the European Union,Country
+Kambodža,KH,Cambodia,Outside the European Union,Country
+Kanada,CA,Canada,Outside the European Union,Country
+Kasahstan,KZ,Kazakhstan,Outside the European Union,Country
+Kongo,CG,Congo,Outside the European Union,Country
+Kreeka,GR,Greece,European Union,Country
+Kõrgõzstan,KG,Kyrgyzstan,Outside the European Union,Country
+Küpros,CY,Cyprus,European Union,Country
+Leedu,LT,Lithuania,European Union,Country
+Liechtenstein,LI,Liechtenstein,Outside the European Union,Country
+Liibanon,LB,Lebanon,Outside the European Union,Country
+Liibüa,LY,Libya,Outside the European Union,Country
+Luksemburg,LU,Luxembourg,European Union,Country
+Läti,LV,Latvia,European Union,Country
+Lõuna-Aafrika Vabariik,ZA,South Africa,Outside the European Union,Country
+Makedoonia,MK,North Macedonia,Outside the European Union,Country
+Malaisia,MY,Malaysia,Outside the European Union,Country
+Malta,MT,Malta,European Union,Country
+Mani saar,IM,Isle of Man,Outside the European Union,Country
+Marshalli Saared,MH,Marshall Islands,Outside the European Union,Country
+Mehhiko,MX,Mexico,Outside the European Union,Country
+Moldova,MD,Moldova,Outside the European Union,Country
+Monaco,MC,Monaco,Outside the European Union,Country
+Montenegro,ME,Montenegro,Outside the European Union,Country
+Nigeeria,NG,Nigeria,Outside the European Union,Country
+Norra,NO,Norway,Outside the European Union,Country
+Panama,PA,Panama,Outside the European Union,Country
+Poola,PL,Poland,European Union,Country
+Portugal,PT,Portugal,European Union,Country
+Prantsusmaa,FR,France,European Union,Country
+Rootsi,SE,Sweden,European Union,Country
+Rumeenia,RO,Romania,European Union,Country
+Saksamaa,DE,Germany,European Union,Country
+Saudi Araabia,SA,Saudi Arabia,Outside the European Union,Country
+Serbia,RS,Serbia,Outside the European Union,Country
+Singapur,SG,Singapore,Outside the European Union,Country
+Slovakkia,SK,Slovakia,European Union,Country
+Sloveenia,SI,Slovenia,European Union,Country
+Soome,FI,Finland,European Union,Country
+Sri Lanka,LK,Sri Lanka,Outside the European Union,Country
+Suurbritannia,GB,United Kingdom,Outside the European Union,Country
+Taani,DK,Denmark,European Union,Country
+Tai,TH,Thailand,Outside the European Union,Country
+Taiwan,TW,Taiwan,Outside the European Union,Country
+Türgi,TR,Turkey,Outside the European Union,Country
+Türkmenistan,TM,Turkmenistan,Outside the European Union,Country
+Tšehhi,CZ,Czechia,European Union,Country
+Tšiili,CL,Chile,Outside the European Union,Country
+USA Neitsisaared,VI,United States Virgin Islands,Outside the European Union,Country
+Ukraina,UA,Ukraine,Outside the European Union,Country
+Ungari,HU,Hungary,European Union,Country
+Usbekistan,UZ,Uzbekistan,Outside the European Union,Country
+Uus-Meremaa,NZ,New Zealand,Outside the European Union,Country
+Valgevene,BY,Belarus,Outside the European Union,Country
+Venemaa,RU,Russia,Outside the European Union,Country
+Šveits,CH,Switzerland,Outside the European Union,Country
+"Müük Euroopa Liidu riikidele, muud",EU-OTHER,Other European Union countries,European Union,Unspecified remainder
+"Müük väljaspool Euroopa Liidu riike, muud",NON-EU-OTHER,Other countries outside the European Union,Outside the European Union,Unspecified remainder
+"Müük väljapoole Euroopa Liidu riike, muud",NON-EU-OTHER,Other countries outside the European Union,Outside the European Union,Unspecified remainder

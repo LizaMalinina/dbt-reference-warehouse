@@ -1,0 +1,109 @@
+version: 2
+
+seeds:
+  - name: seed_legal_forms
+    description: English names of the legal forms kept in the extract. Maintained by hand.
+    columns:
+      - name: legal_form_code
+        description: Legal form code used by the register.
+        data_tests:
+          - not_null
+          - unique
+      - name: legal_form_name
+        description: English name of the legal form.
+        data_tests:
+          - not_null
+
+  - name: seed_company_statuses
+    description: English names of register status codes. Maintained by hand.
+    columns:
+      - name: status_code
+        description: Register status code.
+        data_tests:
+          - not_null
+          - unique
+      - name: status_name
+        description: English name of the status.
+        data_tests:
+          - not_null
+
+  - name: seed_size_categories
+    description: >
+      English names and ordering of the size categories of the Estonian
+      Accounting Act. Maintained by hand.
+    columns:
+      - name: size_category_name_et
+        description: Size category as published, in Estonian.
+        data_tests:
+          - not_null
+          - unique
+      - name: size_category_name
+        description: English name of the size category.
+        data_tests:
+          - not_null
+      - name: size_category_rank
+        description: Order of the category from smallest (1) to largest (4).
+        data_tests:
+          - not_null
+
+  - name: seed_nace_divisions
+    description: >
+      Two-digit divisions of EMTAK 2008 (NACE Rev. 2) and EMTAK 2025 (NACE
+      Rev. 2.1) with the section each belongs to. Section names are those used
+      by Statistics Estonia tables ER005 and ER006. Maintained by hand.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [classification_version, division_code]
+    columns:
+      - name: classification_version
+        description: Classification version.
+        data_tests:
+          - not_null
+      - name: division_code
+        description: First two digits of an activity code.
+        data_tests:
+          - not_null
+      - name: section_code
+        description: Section letter.
+        data_tests:
+          - not_null
+      - name: section_name
+        description: English name of the section.
+        data_tests:
+          - not_null
+
+  - name: seed_sales_destinations
+    description: >
+      Maps the Estonian destination names used in annual reports to ISO 3166-1
+      alpha-2 codes, English names and a grouping. European Union membership is
+      as of 2026. Maintained by hand; a staging test fails when a delivery
+      contains a name that is missing here.
+    columns:
+      - name: destination_name_et
+        description: Destination name as published, in Estonian.
+        data_tests:
+          - not_null
+          - unique
+      - name: destination_code
+        description: ISO alpha-2 country code, or EU-OTHER / NON-EU-OTHER for a remainder group.
+        data_tests:
+          - not_null
+      - name: destination_name
+        description: English name of the destination.
+        data_tests:
+          - not_null
+      - name: destination_group
+        description: Domestic, European Union or Outside the European Union.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Domestic", "European Union", "Outside the European Union"]
+      - name: destination_type
+        description: Country, or Unspecified remainder for the "other countries" lines.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Country", "Unspecified remainder"]
