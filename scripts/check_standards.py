@@ -51,6 +51,24 @@ def severity_of(node: dict) -> str:
     return str((node.get("config") or {}).get("severity", "error")).lower()
 
 
+FILTERABLE_TESTS = {"accepted_values", "relationships"}  # may leave rows out with `where`, for example the unknown member
+
+
+def fails_the_build(node: dict, every_row: bool = True) -> bool:
+    """Does one failing row of this test fail the build?
+
+    Only then does the test protect anything. Severity warn does not, and
+    neither does a test whose threshold was raised (error_if) or that stops
+    counting early (limit). With every_row, a test that looks at some of the
+    rows only (where) does not count either.
+    """
+    config = node.get("config") or {}
+    threshold = str(config.get("error_if") or "!= 0").replace(" ", "")
+    if severity_of(node) != "error" or threshold not in ("!=0", ">0") or config.get("limit") is not None:
+        return False
+    return not (every_row and config.get("where"))
+
+
 def project_tests(manifest: dict, project: str) -> list[dict]:
     """The data tests of the project itself, in a fixed order."""
     return sorted(
@@ -66,17 +84,20 @@ def project_tests(manifest: dict, project: str) -> list[dict]:
 def tests_by_column(manifest: dict, project: str, errors_only: bool = True) -> dict[tuple[str, str], set[str]]:
     """Map (model unique_id, column) to the names of generic tests on it.
 
-    By default only tests that fail the build count: a key test with severity
-    warn protects nothing. A model-level unique_combination_of_columns test
-    counts for each column it names.
+    By default only tests that fail the build count (see fails_the_build): a
+    test with severity warn or a raised threshold protects nothing. A key test
+    (unique, not_null) must look at every row; a value test may leave rows out
+    with `where`, because the unknown member of a dimension is not in the
+    list it is checked against. A model-level unique_combination_of_columns
+    test counts for each column it names.
     """
     found: dict[tuple[str, str], set[str]] = {}
     for node in project_tests(manifest, project):
-        if errors_only and severity_of(node) != "error":
-            continue
         metadata = node.get("test_metadata") or {}
         attached = node.get("attached_node")
         if not metadata or not attached:
+            continue
+        if errors_only and not fails_the_build(node, every_row=metadata["name"] not in FILTERABLE_TESTS):
             continue
         columns = [node["column_name"]] if node.get("column_name") else []
         if metadata["name"] == "unique_combination_of_columns":

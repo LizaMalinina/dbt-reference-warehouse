@@ -38,8 +38,8 @@ is under "Left to review".
 | D02 | Every mart column has a description and a data type. |
 | D03 | Every fact description states its grain as `Grain: one row per ...`. |
 | C01 | Every mart enforces a model contract. |
-| K01 | Every mart names its primary key column in `meta.primary_key`, and that column has `unique` and `not_null` tests with severity `error`. |
-| K02 | Every foreign key of a mart has `not_null` and `relationships` tests with severity `error`. A column is a foreign key when its name ends in `_key`, when it has the name of another mart's primary key (`report_id` in the revenue facts), or when it carries a `relationships` test. |
+| K01 | Every mart names its primary key column in `meta.primary_key`, and that column has `unique` and `not_null` tests that fail the build on one failing row: severity `error`, the default threshold, no `where` and no `limit`. |
+| K02 | Every foreign key of a mart has `not_null` and `relationships` tests that fail the build (as for K01; a `relationships` test may carry a `where`, see "Left to review"). A column is a foreign key when its name ends in `_key`, when it has the name of another mart's primary key (`report_id` in the revenue facts), or when it carries a `relationships` test. |
 | V01 | Every mart column named `*_code` or `*_status` is bound to a list of values by a test with severity `error`: `accepted_values`, `relationships` to the table that holds the list, or `unique` (alone or in `unique_combination_of_columns`) when the column is itself the list, as a natural key is. |
 
 The checker has its own tests: `scripts/test_check_standards.py` breaks a
@@ -103,7 +103,8 @@ shows up in code review.
   starts with `warn_` has severity `warn` and reports a known data quality
   problem without failing the build, and no other test may warn (N05)
 - unit tests for the point-in-time join in `int_annual_reports`, the merging of
-  company versions, and the unknown member in the two revenue models
+  company versions, the unknown member in the two revenue models and the
+  incremental branch of `fct_annual_reports`
 
 ## Left to review
 
@@ -123,6 +124,9 @@ No tool checks these. A reviewer does.
   `relationships` test.
 - A `relationships` test points at the right table. K02 checks that the test
   exists.
+- A `where` on a `relationships` or `accepted_values` test leaves out only
+  the rows it should, such as the unknown member. The checker accepts a
+  filter on these two tests and cannot tell a narrow one from `1 = 0`.
 
 ## Where the checks run
 

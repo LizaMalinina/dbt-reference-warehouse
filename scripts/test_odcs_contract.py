@@ -14,6 +14,7 @@ def add_test(manifest, name, column, severity="error", **kwargs):
         "resource_type": "test", "package_name": P, "name": uid, "attached_node": FCT, "column_name": column,
         "test_metadata": {"name": name, "kwargs": kwargs}, "config": {"severity": severity}, "depends_on": {"nodes": [FCT]},
     }
+    return uid
 
 
 def contract_of(manifest):
@@ -51,6 +52,7 @@ def test_keys_rules_and_relationships_come_from_tests_with_severity_error(manife
     add_test(manifest, "unique", "order_id")
     add_test(manifest, "not_null", "order_id")
     add_test(manifest, "not_null", "gross", severity="warn")  # a warning is not a promise
+    manifest["nodes"][add_test(manifest, "unique", "gross")]["config"]["where"] = "1 = 0"  # nor is a test of no rows
     add_test(manifest, "unique", "country")  # unique but not the declared key
     add_test(manifest, "accepted_values", "country", values=["Estonia", "Unknown"])
     add_test(manifest, "relationships", "country", to="ref('fct_orders')", field="order_id")

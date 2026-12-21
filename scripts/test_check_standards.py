@@ -184,6 +184,31 @@ def break_k01_warn_severity(m):
     data_test(m, "unique_dim_customer_customer_key").update(name="warn_customer_key_repeats", config={"severity": "warn"})
 
 
+def break_k01_threshold_raised(m):
+    """A key test that only fails above a million duplicates protects nothing."""
+    data_test(m, "unique_dim_customer_customer_key")["config"]["error_if"] = "> 1000000"
+
+
+def break_k01_rows_filtered(m):
+    data_test(m, "unique_dim_customer_customer_key")["config"]["where"] = "1 = 0"
+
+
+def break_k01_rows_limited(m):
+    data_test(m, "not_null_dim_customer_customer_key")["config"]["limit"] = 0
+
+
+def break_k02_rows_limited(m):
+    data_test(m, "relationships_fct_orders_customer_key")["config"]["limit"] = 10
+
+
+def break_k02_not_null_filtered(m):
+    data_test(m, "not_null_fct_orders_customer_key")["config"]["where"] = "amount > 0"
+
+
+def break_v01_threshold_raised(m):
+    data_test(m, "accepted_values_dim_customer_status_code")["config"]["error_if"] = ">100"
+
+
 def break_k01_not_declared(m):
     node(m, "dim_customer")["meta"] = {}
 
@@ -265,10 +290,28 @@ CASES = [
     ("D01", break_d01), ("D02", break_d02_description), ("D02", break_d02_data_type), ("D03", break_d03), ("D03", break_d03_placeholder),
     ("C01", break_c01),
     ("K01", break_k01), ("K01", break_k01_warn_severity), ("K01", break_k01_not_declared), ("K01", break_k01_declares_an_unknown_column),
+    ("K01", break_k01_threshold_raised), ("K01", break_k01_rows_filtered), ("K01", break_k01_rows_limited),
+    ("K02", break_k02_rows_limited), ("K02", break_k02_not_null_filtered), ("V01", break_v01_threshold_raised),
     ("K02", break_k02), ("K02", break_k02_warn_severity), ("K02", break_k02_named_like_a_primary_key),
     ("K02", break_k02_relationships_test_without_not_null),
     ("V01", break_v01), ("V01", break_v01_warn_severity),
 ]
+
+
+def test_a_value_test_may_leave_rows_out_but_a_key_test_may_not(manifest):
+    """The unknown member of a dimension is not in the list a code is checked against."""
+    filtered = copy.deepcopy(manifest)
+    data_test(filtered, "relationships_fct_orders_customer_key")["config"]["where"] = "customer_key <> 'unknown'"
+    data_test(filtered, "accepted_values_dim_customer_status_code")["config"]["where"] = "customer_key <> 'unknown'"
+    assert rules(filtered) == []
+
+
+def test_the_default_threshold_written_out_still_protects(manifest):
+    """dbt records the default as "!= 0"; "> 0" says the same."""
+    for threshold in ("!= 0", "!=0", "> 0"):
+        explicit = copy.deepcopy(manifest)
+        data_test(explicit, "unique_dim_customer_customer_key")["config"]["error_if"] = threshold
+        assert rules(explicit) == []
 
 
 @pytest.mark.parametrize("rule,mutate", CASES, ids=[f"{rule}-{fn.__name__}" for rule, fn in CASES])
