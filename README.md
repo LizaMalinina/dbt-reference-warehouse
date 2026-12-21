@@ -22,7 +22,7 @@ python run.py build
 `warehouse.duckdb`, replays eight company deliveries through the snapshot,
 checks source freshness and runs every seed, model and test, then runs the
 incremental fact a second time. It takes about one minute; the main run ends
-with `PASS=PENDING WARN=1 ERROR=0`. The one warning is intended, see
+with `PASS=230 WARN=1 ERROR=0`. The one warning is intended, see
 [Known limits](#known-limits).
 
 A second `python run.py build` takes about half the time: deliveries that
