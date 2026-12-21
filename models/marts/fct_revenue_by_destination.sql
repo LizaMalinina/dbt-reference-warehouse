@@ -12,5 +12,7 @@ select
     company_key,
     destination_key,
     period_end_date_key,
+    report_profile_key,
+    fiscal_year,
     revenue_eur
 from revenue_by_destination

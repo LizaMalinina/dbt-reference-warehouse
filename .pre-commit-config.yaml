@@ -30,7 +30,7 @@ repos:
         name: sqlfluff lint (dbt templater)
         entry: python -m sqlfluff lint
         language: system
-        files: ^(models|tests)/.*\.sql$
+        files: ^(models|tests|snapshots)/.*\.sql$
         # One process at a time: the dbt templater opens the DuckDB file.
         require_serial: true
 

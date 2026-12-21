@@ -65,6 +65,8 @@ keyed as (
         summed.report_id,
         annual_reports.company_key,
         annual_reports.period_end_date_key,
+        annual_reports.report_profile_key,
+        annual_reports.fiscal_year,
         summed.revenue_eur
     from summed
     inner join destinations

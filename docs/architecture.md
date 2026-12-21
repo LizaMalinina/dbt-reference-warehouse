@@ -11,7 +11,7 @@ without touching the models.
 |---|---|---|---|
 | Bronze | schema `raw`, loaded from `data/raw` | data as delivered: text columns, the publisher's column names | never transformed; `company_states` keeps every delivery, appended with load time and file name, the other tables are replaced |
 | Silver | `snapshots`, `staging`, `intermediate` | history kept by the snapshot; typed and renamed columns; business rules, point-in-time joins and de-duplication | staging does not join or filter; all logic is in intermediate |
-| Gold | `marts` | the star schema: facts and conformed dimensions with enforced contracts | no logic beyond selecting columns; every key tested |
+| Gold | `marts` | the star schema: facts and conformed dimensions with enforced contracts | business rules stay in intermediate; a mart selects columns, and may derive calendar attributes (`dim_date`), take the distinct combinations of a junk dimension (`dim_report_profile`) or filter an incremental load (`fct_annual_reports`); every key tested |
 
 The medallion names are not used in folder or schema names, because the dbt
 layer names (staging, intermediate, marts) say more about what a model may do,

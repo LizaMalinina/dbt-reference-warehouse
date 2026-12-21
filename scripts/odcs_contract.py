@@ -6,7 +6,7 @@ contract is built only from what the dbt project already states:
 
   schema, types, descriptions   model contracts and column descriptions
   keys and required columns     meta.primary_key with unique / not_null tests on that column, not_null tests
-  quality rules                 not_null, unique and accepted_values tests with severity error
+  quality rules                 not_null, unique and accepted_values tests that fail the build
   relationships                 relationships tests between marts
   lineage per column            scripts/column_lineage.py: source objects, kind, source columns, constants
 
@@ -28,7 +28,7 @@ from pathlib import Path
 import yaml
 from jsonschema import Draft201909Validator
 
-from check_standards import declared_primary_key
+from check_standards import declared_primary_key, fails_the_build
 from column_lineage import MANIFEST, ROOT, Project, short
 
 ODCS_VERSION = "v3.2.0"
@@ -53,14 +53,14 @@ def one_line(text: str | None) -> str:
 
 
 def column_tests(manifest: dict, project: str) -> dict[tuple[str, str], list[dict]]:
-    """Generic tests with severity error, by (model unique id, column)."""
+    """Generic tests that fail the build on one failing row, by (model unique id, column)."""
     found: dict[tuple[str, str], list[dict]] = {}
     for uid in sorted(manifest["nodes"]):
         node = manifest["nodes"][uid]
         meta = node.get("test_metadata") or {}
         if node["resource_type"] != "test" or node["package_name"] != project or not meta:
             continue
-        if str((node.get("config") or {}).get("severity", "error")).lower() != "error":
+        if not fails_the_build(node):
             continue
         if node.get("attached_node") and node.get("column_name"):
             found.setdefault((node["attached_node"], node["column_name"]), []).append({"name": meta["name"], "kwargs": meta.get("kwargs", {})})

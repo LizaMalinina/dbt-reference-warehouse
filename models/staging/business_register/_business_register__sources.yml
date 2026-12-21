@@ -79,6 +79,10 @@ sources:
             description: Fiscal year the report covers.
           - name: kas_konsolideeritud
             description: Whether the report is consolidated (Jah or Ei).
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ["Jah", "Ei"]
           - name: period_start
             description: First day of the fiscal period (dd.mm.yyyy).
           - name: period_end
@@ -87,6 +91,10 @@ sources:
             description: Date the report was filed (dd.mm.yyyy).
           - name: kas_auditeeritud
             description: Whether the report was audited (Jah or Ei).
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ["Jah", "Ei"]
           - name: valitud_aruanne_kategooria
             description: Size category the company chose to report under, in Estonian.
           - name: minimaalne_kategooria_andmete_alusel
@@ -121,6 +129,10 @@ sources:
             description: Sales revenue allocated to the activity, in euros.
           - name: pohitegevusala
             description: Whether this is the main activity of the report (jah or ei).
+            data_tests:
+              - accepted_values:
+                  arguments:
+                    values: ["jah", "ei"]
           - name: emtak_version
             description: Classification version the code belongs to.
             data_tests:

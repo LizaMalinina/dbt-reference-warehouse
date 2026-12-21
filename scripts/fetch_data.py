@@ -161,7 +161,14 @@ def split_location(address: str | None) -> tuple[str, str]:
 
 
 def status_as_of(history: list[dict], as_of: dt.date) -> tuple[str, str]:
-    """Return (code, text) of the status in force on the as-of date."""
+    """Return (code, text) of the status in force on the as-of date.
+
+    A company without a status history has no status: ("", ""). When every
+    entry starts after the as-of date, the earliest one is returned, because
+    the register dates some first entries later than the registration.
+    """
+    if not history:
+        return "", ""
     dated = sorted(
         ((parse_date(entry.get("algus_kpv")) or dt.date.min, entry) for entry in history),
         key=lambda pair: pair[0],

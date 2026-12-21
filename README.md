@@ -13,21 +13,24 @@ for fiscal years 2019 to 2025.
 Python 3.11 or newer is required.
 
 ```
-python -m venv .venv && .venv/Scripts/activate      # Linux/macOS: source .venv/bin/activate
+python -m venv .venv
+.venv\Scripts\activate          # Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 python run.py build
 ```
 
 `python run.py build` installs the dbt packages, lands `data/raw` in
 `warehouse.duckdb`, replays eight company deliveries through the snapshot,
-checks source freshness and runs every seed, model and test, then runs the
-incremental fact a second time. It takes about one minute; the main run ends
-with `PASS=230 WARN=1 ERROR=0`. The one warning is intended, see
-[Known limits](#known-limits).
+checks source freshness and runs every seed, model, snapshot and test, then
+runs the incremental fact a second time. It takes about a minute and a half;
+the main run ends with `PASS=248 WARN=1 ERROR=0`. The one warning is intended,
+see [Known limits](#known-limits).
 
-A second `python run.py build` takes about half the time: deliveries that
-were landed before are skipped, and the snapshot is not run for them. Add
-`--fresh` to delete the database and start over.
+A second `python run.py build` takes about a third of the time: a delivery
+that is landed and in the snapshot is skipped. A delivery is done when the
+snapshot has seen it, not when it was landed, so a build that stopped between
+the two steps is picked up by the next one. Add `--fresh` to delete the
+database and start over.
 
 Other commands:
 
@@ -111,7 +114,7 @@ erDiagram
 | `dim_activity` | one row per classification version and activity code, plus the unknown activity | 2,122 |
 | `dim_destination` | one row per country or remainder group, plus the unknown destination | 93 |
 | `dim_report_profile` (junk dimension) | one row per combination of report attributes | 13 |
-| `dim_date` | one row per day, from 2018 to the end of the year after the current one | 3,652 |
+| `dim_date` | one row per day from 2018 to 2027; the range is fixed in `dbt_project.yml` | 3,652 |
 
 `dim_company`, `dim_date` and `report_id` are shared by all three facts.
 
@@ -137,8 +140,9 @@ data/raw/*.csv ──load──> raw.*  (text columns, publisher's Estonian name
 
 The landing table `raw.company_states` keeps every delivery: rows are appended
 with the time they were landed (`_loaded_at`) and the file they came from
-(`_source_file`), and are never changed. The snapshot reads the latest delivery.
-Run after each one, it compares that delivery with what it recorded before and
+(`_source_file`), and are never changed. The snapshot reads one delivery: the
+one the build names, or the latest. Run for each one in date order, it
+compares that delivery with what it recorded before and
 writes a new version when name, legal form, status,
 municipality, county or size category changed (in this extract only the last
 four ever do, see Known limits). `int_company_versions` turns the snapshot into
@@ -159,16 +163,23 @@ gets its surrogate key and its unknown row from one intermediate model
 selects, and the models that feed the facts join to the same intermediate
 model, so a key formula exists in one place. They use left joins and fall back
 to the unknown key, so a report whose company, activity code or destination is
-missing is kept and visible instead of being dropped by an inner join. In this
-extract no fact row uses it; unit tests on `int_annual_reports` and the two
-`int_report_revenue_by_*` models cover the case.
+missing is kept instead of being dropped by an inner join. Three `warn_`
+tests report such rows without failing the build. In this extract no fact row
+uses the unknown company or activity; unit tests on `int_annual_reports` and
+the two `int_report_revenue_by_*` models cover the case.
 
 `fct_annual_reports` is built incrementally. A run loads every report that is
-not in the table yet, whenever it was filed, and reloads reports that were
-loaded before their company was known. A filing date is not used as a
-watermark, because a report can arrive with an earlier date than one already
-loaded. `run.py build` runs the model twice so that the incremental branch is
-exercised; the second run adds no rows.
+not in the table yet, whenever it was filed, and loads again every report
+whose keys or measures differ from what the table holds: a report corrected at
+the source, or one loaded before its company was known. A filing date is not
+used as a watermark, because a report can arrive with an earlier date than one
+already loaded. A unit test covers the incremental branch, a singular test
+compares the fact with the reports column by column, and `run.py build` runs
+the model twice; the second run adds no rows.
+
+The two revenue facts carry `report_profile_key` and `fiscal_year` of their
+report, so that consolidated and unconsolidated reports can be kept apart
+without joining one fact to another.
 
 ## Column lineage and data dictionary
 
@@ -185,6 +196,9 @@ as the days of the date dimension or `count(*)`) or unresolved. A literal that
 reaches a column unchanged through a union, such as the row of the unknown
 member, is listed next to the source columns. A literal inside a computation
 (a `case` or `coalesce`) is part of that computation and is not listed.
+
+Run `python run.py lineage` first: the two commands read the compiled
+project, and the last step of a build compiles one model only.
 
 ```
 python scripts/column_lineage.py --upstream fct_annual_reports.days_to_submit
@@ -296,7 +310,7 @@ The full list is in [docs/standards.md](docs/standards.md). In short:
 | SQL style, including no `::` casts | sqlfluff (`.sqlfluff`) |
 | Every mart column traces to source columns; the data dictionary is current | `scripts/column_lineage.py --check` |
 | The ODCS contract is valid against the standard's schema and current | `scripts/odcs_contract.py --check` |
-| Completeness, conformance, reconciliation, business rules | singular tests in `tests/singular/`, four unit tests |
+| Completeness, conformance, reconciliation, business rules | singular tests in `tests/singular/`, five unit tests |
 
 Where they run:
 
@@ -342,16 +356,18 @@ Register under CC BY 4.0, see [Data](#data).
   revenue by activity differ by more than one euro in the published data.
   `warn_destination_revenue_differs_from_activity_revenue` reports this
   without failing the build.
-- **Incremental fact and Type 2.** `fct_annual_reports` keeps the company
-  version it was loaded with, except for rows on the unknown company, which
-  are reloaded. Any other correction of the company history only reaches old
-  rows through `dbt build --full-refresh`.
+- **A report deleted at the source stays in the fact.** The incremental
+  load adds and corrects rows; it does not remove them. The build fails on
+  it (`assert_every_staged_report_is_in_the_fact`), and
+  `dbt build --full-refresh` removes the row.
 - **As-of counts.** A company's first version is valid from 1900-01-01, so a
   count of companies as of a date must also filter on `first_registered_on`.
-- **Freshness is checked but never old here.** Every landed row has a load
-  time and `dbt source freshness` runs in the build, with a warning after seven
-  days. The files are landed by the build itself, so the check always passes;
-  it becomes meaningful when a schedule lands the data.
+- **Freshness only warns.** Every landed row has a load time in UTC and
+  `dbt source freshness` runs in the build, with a warning after seven days
+  and no error threshold. A fresh build lands the files itself, so the check
+  passes; a repeat build more than a week later warns for `company_states`,
+  whose deliveries are not landed again. The check becomes meaningful when a
+  schedule lands the data.
 - **A delivery that arrives out of date order is not handled.** The snapshot
   reads the delivery with the latest as-of date, so an older file landed later
   is kept in the landing table and ignored by the snapshot.
