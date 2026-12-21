@@ -12,6 +12,8 @@ select
     company_key,
     activity_key,
     period_end_date_key,
+    report_profile_key,
+    fiscal_year,
     activity_role,
     revenue_eur
 from revenue_by_activity

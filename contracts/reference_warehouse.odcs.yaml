@@ -962,8 +962,8 @@ schema:
   physicalType: table
   description: 'Annual reports filed with the business register. Grain: one row per filed annual report. Measures
     describe the fiscal period and how long the company took to file. Built incrementally: a run adds the reports
-    filed since the latest filing date already loaded. The company version is fixed when the row is loaded; use
-    a full refresh to restate it.'
+    that are not loaded yet, whenever they were filed, and loads again the reports whose keys or measures have changed
+    since.'
   dataGranularityDescription: one row per filed annual report
   properties:
   - name: report_id
@@ -1149,7 +1149,7 @@ schema:
   physicalType: table
   description: 'Sales revenue of annual reports by economic activity. Grain: one row per annual report and activity
     code. Revenue is additive across activities and companies; do not add consolidated and unconsolidated reports
-    of the same group.'
+    of the same group (report_profile_key tells them apart).'
   dataGranularityDescription: one row per annual report and activity code
   properties:
   - name: revenue_by_activity_key
@@ -1266,6 +1266,52 @@ schema:
     relationships:
     - type: foreignKey
       to: dim_date.date_key
+    quality:
+    - type: library
+      metric: nullValues
+      mustBe: 0
+      dimension: completeness
+  - name: report_profile_key
+    logicalType: string
+    physicalType: varchar(32)
+    description: Combination of consolidation status, audit status and reporting size category of the report the
+      revenue belongs to. Filter on it to keep consolidated and unconsolidated reports apart.
+    required: true
+    transformSourceObjects:
+    - business_register.annual_reports
+    - seed_size_categories
+    transformDescription: Derived from seed_size_categories.size_category_name, business_register.annual_reports.kas_auditeeritud,
+      business_register.annual_reports.kas_konsolideeritud.
+    customProperties:
+    - property: lineageKind
+      value: derived
+    - property: sourceColumns
+      value:
+      - seed_size_categories.size_category_name
+      - business_register.annual_reports.kas_auditeeritud
+      - business_register.annual_reports.kas_konsolideeritud
+    relationships:
+    - type: foreignKey
+      to: dim_report_profile.report_profile_key
+    quality:
+    - type: library
+      metric: nullValues
+      mustBe: 0
+      dimension: completeness
+  - name: fiscal_year
+    logicalType: integer
+    physicalType: integer
+    description: Fiscal year the report covers, as stated by the register.
+    required: true
+    transformSourceObjects:
+    - business_register.annual_reports
+    transformDescription: Derived from business_register.annual_reports.aruandeaasta.
+    customProperties:
+    - property: lineageKind
+      value: derived
+    - property: sourceColumns
+      value:
+      - business_register.annual_reports.aruandeaasta
     quality:
     - type: library
       metric: nullValues
@@ -1436,6 +1482,52 @@ schema:
     relationships:
     - type: foreignKey
       to: dim_date.date_key
+    quality:
+    - type: library
+      metric: nullValues
+      mustBe: 0
+      dimension: completeness
+  - name: report_profile_key
+    logicalType: string
+    physicalType: varchar(32)
+    description: Combination of consolidation status, audit status and reporting size category of the report the
+      revenue belongs to. Filter on it to keep consolidated and unconsolidated reports apart.
+    required: true
+    transformSourceObjects:
+    - business_register.annual_reports
+    - seed_size_categories
+    transformDescription: Derived from seed_size_categories.size_category_name, business_register.annual_reports.kas_auditeeritud,
+      business_register.annual_reports.kas_konsolideeritud.
+    customProperties:
+    - property: lineageKind
+      value: derived
+    - property: sourceColumns
+      value:
+      - seed_size_categories.size_category_name
+      - business_register.annual_reports.kas_auditeeritud
+      - business_register.annual_reports.kas_konsolideeritud
+    relationships:
+    - type: foreignKey
+      to: dim_report_profile.report_profile_key
+    quality:
+    - type: library
+      metric: nullValues
+      mustBe: 0
+      dimension: completeness
+  - name: fiscal_year
+    logicalType: integer
+    physicalType: integer
+    description: Fiscal year the report covers, as stated by the register.
+    required: true
+    transformSourceObjects:
+    - business_register.annual_reports
+    transformDescription: Derived from business_register.annual_reports.aruandeaasta.
+    customProperties:
+    - property: lineageKind
+      value: derived
+    - property: sourceColumns
+      value:
+      - business_register.annual_reports.aruandeaasta
     quality:
     - type: library
       metric: nullValues

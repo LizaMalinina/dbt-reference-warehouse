@@ -3,7 +3,7 @@ version: 2
 models:
   - name: int_company_versions
     description: >
-      Company versions from the snapshot with English labels, closed validity
+      Company versions from the snapshot with English labels, gapless validity
       intervals and a surrogate key. One row per company and version. A
       version is valid from valid_from (inclusive) to valid_to (exclusive).
     columns:

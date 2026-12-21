@@ -86,7 +86,7 @@ Junk dimension of low-cardinality annual report attributes. One row per combinat
 
 ## fct_annual_reports
 
-Annual reports filed with the business register. Grain: one row per filed annual report. Measures describe the fiscal period and how long the company took to file. Built incrementally: a run adds the reports filed since the latest filing date already loaded. The company version is fixed when the row is loaded; use a full refresh to restate it.
+Annual reports filed with the business register. Grain: one row per filed annual report. Measures describe the fiscal period and how long the company took to file. Built incrementally: a run adds the reports that are not loaded yet, whenever they were filed, and loads again the reports whose keys or measures have changed since.
 
 | Column | Type | Kind | Made from | Description |
 |---|---|---|---|---|
@@ -101,7 +101,7 @@ Annual reports filed with the business register. Grain: one row per filed annual
 
 ## fct_revenue_by_activity
 
-Sales revenue of annual reports by economic activity. Grain: one row per annual report and activity code. Revenue is additive across activities and companies; do not add consolidated and unconsolidated reports of the same group.
+Sales revenue of annual reports by economic activity. Grain: one row per annual report and activity code. Revenue is additive across activities and companies; do not add consolidated and unconsolidated reports of the same group (report_profile_key tells them apart).
 
 | Column | Type | Kind | Made from | Description |
 |---|---|---|---|---|
@@ -110,6 +110,8 @@ Sales revenue of annual reports by economic activity. Grain: one row per annual 
 | `company_key` | varchar(32) | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date` | Company version valid on the last day of the fiscal period. |
 | `activity_key` | varchar(32) | derived | `business_register.emtak_activities.emtak`, `business_register.emtak_activities.emtak_version` | Economic activity the revenue is allocated to. |
 | `period_end_date_key` | integer | derived | `business_register.annual_reports.period_end` | Last day of the fiscal period. |
+| `report_profile_key` | varchar(32) | derived | `seed_size_categories.size_category_name`, `business_register.annual_reports.kas_auditeeritud`, `business_register.annual_reports.kas_konsolideeritud` | Combination of consolidation status, audit status and reporting size category of the report the revenue belongs to. Filter on it to keep consolidated and unconsolidated reports apart. |
+| `fiscal_year` | integer | derived | `business_register.annual_reports.aruandeaasta` | Fiscal year the report covers, as stated by the register. |
 | `activity_role` | varchar(20) | derived | `business_register.report_revenue_by_activity.pohitegevusala` | Main activity or Secondary activity of the report. |
 | `revenue_eur` | bigint | derived | `business_register.report_revenue_by_activity.jaotatud_myygitulu` | Sales revenue allocated to the activity, in whole euros. Can be negative. |
 
@@ -124,4 +126,6 @@ Sales revenue of annual reports by destination. Grain: one row per annual report
 | `company_key` | varchar(32) | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date` | Company version valid on the last day of the fiscal period. |
 | `destination_key` | varchar(32) | derived | `seed_sales_destinations.destination_code` | Country or remainder group the revenue was earned in. |
 | `period_end_date_key` | integer | derived | `business_register.annual_reports.period_end` | Last day of the fiscal period. |
+| `report_profile_key` | varchar(32) | derived | `seed_size_categories.size_category_name`, `business_register.annual_reports.kas_auditeeritud`, `business_register.annual_reports.kas_konsolideeritud` | Combination of consolidation status, audit status and reporting size category of the report the revenue belongs to. Filter on it to keep consolidated and unconsolidated reports apart. |
+| `fiscal_year` | integer | derived | `business_register.annual_reports.aruandeaasta` | Fiscal year the report covers, as stated by the register. |
 | `revenue_eur` | bigint | derived | `business_register.report_revenue_by_country.myygitulu` | Sales revenue to the destination, in whole euros. Can be negative. |

@@ -343,8 +343,8 @@ models:
       Annual reports filed with the business register. Grain: one row per
       filed annual report. Measures describe the fiscal period and how long
       the company took to file. Built incrementally: a run adds the reports
-      filed since the latest filing date already loaded. The company version
-      is fixed when the row is loaded; use a full refresh to restate it.
+      that are not loaded yet, whenever they were filed, and loads again the
+      reports whose keys or measures have changed since.
     config:
       contract:
         enforced: true
@@ -424,7 +424,7 @@ models:
       Sales revenue of annual reports by economic activity. Grain: one row per
       annual report and activity code. Revenue is additive across activities
       and companies; do not add consolidated and unconsolidated reports of the
-      same group.
+      same group (report_profile_key tells them apart).
     config:
       contract:
         enforced: true
@@ -483,6 +483,25 @@ models:
               arguments:
                 to: ref('dim_date')
                 field: date_key
+      - name: report_profile_key
+        description: >
+          Combination of consolidation status, audit status and reporting size
+          category of the report the revenue belongs to. Filter on it to keep
+          consolidated and unconsolidated reports apart.
+        data_type: varchar(32)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_report_profile')
+                field: report_profile_key
+      - name: fiscal_year
+        description: Fiscal year the report covers, as stated by the register.
+        data_type: integer
+        data_tests:
+          - not_null
       - name: activity_role
         description: Main activity or Secondary activity of the report.
         data_type: varchar(20)
@@ -560,8 +579,65 @@ models:
               arguments:
                 to: ref('dim_date')
                 field: date_key
+      - name: report_profile_key
+        description: >
+          Combination of consolidation status, audit status and reporting size
+          category of the report the revenue belongs to. Filter on it to keep
+          consolidated and unconsolidated reports apart.
+        data_type: varchar(32)
+        constraints:
+          - type: not_null
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_report_profile')
+                field: report_profile_key
+      - name: fiscal_year
+        description: Fiscal year the report covers, as stated by the register.
+        data_type: integer
+        data_tests:
+          - not_null
       - name: revenue_eur
         description: Sales revenue to the destination, in whole euros. Can be negative.
         data_type: bigint
         data_tests:
           - not_null
+
+unit_tests:
+  - name: a_new_or_changed_report_is_loaded_and_an_unchanged_one_is_not
+    description: >
+      The incremental branch of fct_annual_reports. Report 1 is loaded and
+      unchanged, so it is left alone. Report 2 was corrected at the source,
+      report 3 is new, report 4 was loaded before its company was known and
+      report 5 lost a measure: those four are loaded.
+    model: fct_annual_reports
+    overrides:
+      macros:
+        is_incremental: true
+    given:
+      - input: ref('int_annual_reports')
+        rows:
+          - {report_id: 1, company_key: "a", report_profile_key: "p", period_end_date_key: 20231231, submitted_date_key: 20240301, fiscal_year: 2023, fiscal_period_days: 365, days_to_submit: 61}
+          - {report_id: 2, company_key: "a", report_profile_key: "p", period_end_date_key: 20231231, submitted_date_key: 20240331, fiscal_year: 2023, fiscal_period_days: 365, days_to_submit: 91}
+          - {report_id: 3, company_key: "b", report_profile_key: "p", period_end_date_key: 20231231, submitted_date_key: 20240301, fiscal_year: 2023, fiscal_period_days: 365, days_to_submit: 61}
+          - {report_id: 4, company_key: "c", report_profile_key: "p", period_end_date_key: 20231231, submitted_date_key: 20240301, fiscal_year: 2023, fiscal_period_days: 365, days_to_submit: 61}
+          - {report_id: 5, company_key: "a", report_profile_key: "p", period_end_date_key: 20221231, submitted_date_key: 20230301, fiscal_year: 2022, fiscal_period_days: 365, days_to_submit: null}
+      # Written as SQL so that the test does not need the table to exist: on a
+      # fresh database the unit test runs before the model has been built.
+      - input: this
+        format: sql
+        rows: |
+          select 1 as report_id, 'a' as company_key, 'p' as report_profile_key, 20231231 as period_end_date_key, 20240301 as submitted_date_key, 2023 as fiscal_year, 365 as fiscal_period_days, 61 as days_to_submit
+          union all
+          select 2, 'a', 'p', 20231231, 20240301, 2023, 365, 61
+          union all
+          select 4, 'unknown', 'p', 20231231, 20240301, 2023, 365, 61
+          union all
+          select 5, 'a', 'p', 20221231, 20230301, 2022, 365, 60
+    expect:
+      rows:
+        - {report_id: 2, company_key: "a", report_profile_key: "p", period_end_date_key: 20231231, submitted_date_key: 20240331, fiscal_year: 2023, fiscal_period_days: 365, days_to_submit: 91}
+        - {report_id: 3, company_key: "b", report_profile_key: "p", period_end_date_key: 20231231, submitted_date_key: 20240301, fiscal_year: 2023, fiscal_period_days: 365, days_to_submit: 61}
+        - {report_id: 4, company_key: "c", report_profile_key: "p", period_end_date_key: 20231231, submitted_date_key: 20240301, fiscal_year: 2023, fiscal_period_days: 365, days_to_submit: 61}
+        - {report_id: 5, company_key: "a", report_profile_key: "p", period_end_date_key: 20221231, submitted_date_key: 20230301, fiscal_year: 2022, fiscal_period_days: 365, days_to_submit: null}

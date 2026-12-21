@@ -2,9 +2,9 @@
 
     python run.py build    install dbt packages, land data/raw in DuckDB,
                            replay the company deliveries through the snapshot,
-                           then run every model, seed and test. Deliveries
-                           that were landed before are skipped; add --fresh
-                           to start from an empty database
+                           then run every model, seed, snapshot and test.
+                           Deliveries the snapshot has already seen are
+                           skipped; add --fresh to start from an empty database
     python run.py check    lint the SQL, run dbt-project-evaluator and the
                            custom standards checks (does not need a build)
     python run.py lineage  compile the models and write column lineage, the
@@ -36,6 +36,7 @@ STATIC_TABLES = [
     "report_revenue_by_country",
     "emtak_activities",
 ]
+SNAPSHOT = "snap_business_register__company_states"
 EVALUATOR = "package:dbt_project_evaluator"
 EXCEPTIONS_SEED = "dbt_project_evaluator_exceptions"
 
@@ -57,17 +58,31 @@ def ensure_packages() -> None:
         dbt("deps")
 
 
-def landed_deliveries() -> set[str]:
-    """Names of the delivery files the landing table already holds."""
+def delivery_state() -> tuple[set[str], str]:
+    """What the database holds of the company deliveries.
+
+    Returns the names of the delivery files in the landing table, and the
+    as-of date (yyyy-mm-dd) of the latest delivery that changed the snapshot,
+    "" when the snapshot is empty. The two are read apart on purpose: a file
+    in the landing table says nothing about whether the snapshot has seen it.
+    """
     import duckdb
 
     if not DATABASE.exists():
-        return set()
+        return set(), ""
     with duckdb.connect(str(DATABASE), read_only=True) as connection:
-        exists = connection.execute(
-            "select count(*) from information_schema.tables where table_schema = 'raw' and table_name = 'company_states'"
-        ).fetchone()[0]
-        return {row[0] for row in connection.execute("select distinct _source_file from raw.company_states").fetchall()} if exists else set()
+
+        def exists(schema: str, table: str) -> bool:
+            query = "select count(*) from information_schema.tables where table_schema = ? and table_name = ?"
+            return bool(connection.execute(query, [schema, table]).fetchone()[0])
+
+        landed, seen = set(), ""
+        if exists("raw", "company_states"):
+            landed = {row[0] for row in connection.execute("select distinct _source_file from raw.company_states").fetchall()}
+        if exists("snapshots", SNAPSHOT):
+            latest = connection.execute(f"select max(cast(dbt_updated_at as varchar)) from snapshots.{SNAPSHOT}").fetchone()[0]
+            seen = (latest or "")[:10]
+        return landed, seen
 
 
 def build(fresh: bool = False) -> None:
@@ -77,19 +92,29 @@ def build(fresh: bool = False) -> None:
 
     dbt("deps")
 
-    # The landing table keeps every delivery. Land the ones that are new, in
-    # date order, and let the snapshot record what each of them changed.
+    # The landing table keeps every delivery. In date order, land the ones
+    # that are new and let the snapshot record what each of them changed. A
+    # delivery is done when the snapshot has seen it, not when it was landed:
+    # a run that stopped between the two steps is picked up here. A delivery
+    # that changed nothing leaves no trace in the snapshot and is replayed
+    # again, which changes nothing either.
     deliveries = sorted((RAW / "company_states").glob("company_states_*.csv"))
     if not deliveries:
         sys.exit(f"no company_states deliveries found in {RAW / 'company_states'}")
-    already = landed_deliveries()
+    landed, seen = delivery_state()
     for delivery in deliveries:
-        if delivery.name in already:
-            print(f"\n{delivery.name} was landed before: skipped", flush=True)
+        as_of = delivery.stem.rsplit("_", 1)[-1]  # company_states_2025-12-31.csv
+        was_landed = delivery.name in landed
+        if not was_landed:
+            arguments = f"{{table_name: company_states, file_path: {delivery.relative_to(ROOT).as_posix()}}}"
+            dbt("run-operation", "append_delivery", "--args", arguments)
+        if as_of <= seen:
+            # The snapshot holds this date or a later one. Replaying an older
+            # delivery after a newer one would date its changes wrongly.
+            reason = "is landed and in the snapshot: skipped" if was_landed else "is older than the snapshot: landed, not replayed"
+            print(f"\n{delivery.name} {reason}", flush=True)
             continue
-        arguments = f"{{table_name: company_states, file_path: {delivery.relative_to(ROOT).as_posix()}}}"
-        dbt("run-operation", "append_delivery", "--args", arguments)
-        dbt("snapshot")
+        dbt("snapshot", "--vars", f"{{snapshot_as_of: '{as_of}'}}")
 
     static = ", ".join(f"{name}: {(RAW / f'{name}.csv').relative_to(ROOT).as_posix()}" for name in STATIC_TABLES)
     dbt("run-operation", "load_raw_tables", "--args", f"{{tables: {{{static}}}}}")
@@ -97,15 +122,10 @@ def build(fresh: bool = False) -> None:
     # Every landed row carries its load time: check that no source is stale.
     dbt("source", "freshness")
 
-    # Everything except the snapshot (already current) and the project
-    # evaluator (run by `check`).
-    dbt(
-        "build",
-        "--exclude",
-        "resource_type:snapshot",
-        EVALUATOR,
-        EXCEPTIONS_SEED,
-    )
+    # Everything except the project evaluator (run by `check`). The snapshot
+    # runs once more on the latest delivery, which changes nothing, so that
+    # the DAG is built as a whole and the tests on the snapshot run.
+    dbt("build", "--exclude", EVALUATOR, EXCEPTIONS_SEED)
 
     # The first build creates the incremental fact from nothing. Run it once
     # more so that its incremental branch and its tests are exercised too.
@@ -125,7 +145,7 @@ def check() -> None:
     results = {
         "sqlfluff lint": run_step(
             "SQL lint (sqlfluff)",
-            [python, "-m", "sqlfluff", "lint", "models", "tests"],
+            [python, "-m", "sqlfluff", "lint", "models", "tests", "snapshots"],
         ),
         "dbt-project-evaluator": run_step(
             "Project structure (dbt-project-evaluator)",

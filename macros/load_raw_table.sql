@@ -5,8 +5,8 @@
     data, it does not ingest it.
 
     Every delivered column is landed as text. Two columns are added to each
-    row: _loaded_at (when the row was landed) and _source_file (the file it
-    came from).
+    row: _loaded_at (when the row was landed, in UTC) and _source_file (the
+    file it came from).
 
     load_raw_tables   replaces each table with the contents of its file
     append_delivery   adds one delivery to a table that keeps every delivery;
@@ -31,7 +31,7 @@
 {% macro _landed_rows(file_path) %}
     select
         *,
-        cast(current_timestamp as timestamp) as _loaded_at,
+        cast(current_timestamp at time zone 'UTC' as timestamp) as _loaded_at,
         '{{ file_path.split("/") | last }}' as _source_file
     from read_csv('{{ file_path }}', header = true, all_varchar = true)
 {% endmacro %}

@@ -26,6 +26,8 @@ joined as (
         revenue_by_activity.report_id,
         annual_reports.company_key,
         annual_reports.period_end_date_key,
+        annual_reports.report_profile_key,
+        annual_reports.fiscal_year,
         revenue_by_activity.classification_version,
         revenue_by_activity.activity_code,
         -- a code that is missing from the classification points to the unknown activity
@@ -55,6 +57,8 @@ keyed as (
         report_id,
         company_key,
         period_end_date_key,
+        report_profile_key,
+        fiscal_year,
         activity_role,
         revenue_eur
     from joined
