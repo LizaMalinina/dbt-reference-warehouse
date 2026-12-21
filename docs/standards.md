@@ -71,12 +71,12 @@ project relies on most:
 - every model and every source table is documented
 - test coverage and documentation coverage are 100 %
 - no hard-coded table references
+- every source declares a freshness rule
 
 Deviations from the package defaults:
 
 | Deviation | Where | Reason |
 |---|---|---|
-| `fct_sources_without_freshness` disabled | `dbt_project.yml` | The sources are static open data files with no load timestamp. Enable it once a source is loaded on a schedule. |
 | `int_date_spine` excluded from `fct_root_models` | `seeds/dbt_project_evaluator_exceptions.csv` | Generated from a date spine; it has no upstream model by design. |
 | `stg_business_register__report_revenue_by_country` excluded from `fct_missing_primary_key_tests` | same file | The source repeats a destination within a report, so there is no unique key at staging level. Uniqueness is established and tested in `int_report_revenue_by_destination`. |
 

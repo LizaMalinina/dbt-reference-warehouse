@@ -1,8 +1,10 @@
 """Build and check the reference warehouse.
 
-    python run.py build    install dbt packages, load data/raw into DuckDB,
+    python run.py build    install dbt packages, land data/raw in DuckDB,
                            replay the company deliveries through the snapshot,
-                           then run every model, seed and test
+                           then run every model, seed and test. Deliveries
+                           that were landed before are skipped; add --fresh
+                           to start from an empty database
     python run.py check    lint the SQL, run dbt-project-evaluator and the
                            custom standards checks (does not need a build)
     python run.py lineage  compile the models and write column lineage, the
@@ -27,7 +29,7 @@ ROOT = Path(__file__).resolve().parent
 RAW = ROOT / "data" / "raw"
 DATABASE = ROOT / "warehouse.duckdb"
 
-# Raw tables that are loaded once. company_states is loaded once per delivery.
+# Raw tables that are replaced on every load. company_states keeps every delivery.
 STATIC_TABLES = [
     "annual_reports",
     "report_revenue_by_activity",
@@ -55,34 +57,45 @@ def ensure_packages() -> None:
         dbt("deps")
 
 
-def load(table_name: str, path: Path) -> None:
-    relative = path.relative_to(ROOT).as_posix()
-    dbt(
-        "run-operation",
-        "load_raw_table",
-        "--args",
-        f"{{table_name: {table_name}, file_path: {relative}}}",
-    )
+def landed_deliveries() -> set[str]:
+    """Names of the delivery files the landing table already holds."""
+    import duckdb
+
+    if not DATABASE.exists():
+        return set()
+    with duckdb.connect(str(DATABASE), read_only=True) as connection:
+        exists = connection.execute(
+            "select count(*) from information_schema.tables where table_schema = 'raw' and table_name = 'company_states'"
+        ).fetchone()[0]
+        return {row[0] for row in connection.execute("select distinct _source_file from raw.company_states").fetchall()} if exists else set()
 
 
-def build() -> None:
-    # Start from an empty database so that the snapshot replay is repeatable.
-    for leftover in (DATABASE, DATABASE.with_suffix(".duckdb.wal")):
-        leftover.unlink(missing_ok=True)
+def build(fresh: bool = False) -> None:
+    if fresh:
+        for leftover in (DATABASE, DATABASE.with_suffix(".duckdb.wal")):
+            leftover.unlink(missing_ok=True)
 
     dbt("deps")
 
-    # Replay the deliveries in date order. Each one replaces the source table,
-    # exactly as a daily full load would, and the snapshot records what changed.
+    # The landing table keeps every delivery. Land the ones that are new, in
+    # date order, and let the snapshot record what each of them changed.
     deliveries = sorted((RAW / "company_states").glob("company_states_*.csv"))
     if not deliveries:
         sys.exit(f"no company_states deliveries found in {RAW / 'company_states'}")
+    already = landed_deliveries()
     for delivery in deliveries:
-        load("company_states", delivery)
+        if delivery.name in already:
+            print(f"\n{delivery.name} was landed before: skipped", flush=True)
+            continue
+        arguments = f"{{table_name: company_states, file_path: {delivery.relative_to(ROOT).as_posix()}}}"
+        dbt("run-operation", "append_delivery", "--args", arguments)
         dbt("snapshot")
 
-    for table_name in STATIC_TABLES:
-        load(table_name, RAW / f"{table_name}.csv")
+    static = ", ".join(f"{name}: {(RAW / f'{name}.csv').relative_to(ROOT).as_posix()}" for name in STATIC_TABLES)
+    dbt("run-operation", "load_raw_tables", "--args", f"{{tables: {{{static}}}}}")
+
+    # Every landed row carries its load time: check that no source is stale.
+    dbt("source", "freshness")
 
     # Everything except the snapshot (already current) and the project
     # evaluator (run by `check`).
@@ -164,9 +177,13 @@ def docs() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("command", choices=["build", "check", "lineage", "docs", "deps"])
-    command = parser.parse_args().command
+    parser.add_argument("--fresh", action="store_true", help="build: delete the database first")
+    arguments = parser.parse_args()
     os.chdir(ROOT)  # relative paths in the profile and the loader resolve from the repository
-    {"build": build, "check": check, "lineage": lineage, "docs": docs, "deps": ensure_packages}[command]()
+    if arguments.command == "build":
+        build(fresh=arguments.fresh)
+    else:
+        {"check": check, "lineage": lineage, "docs": docs, "deps": ensure_packages}[arguments.command]()
 
 
 if __name__ == "__main__":
