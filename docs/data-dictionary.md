@@ -16,7 +16,7 @@ Economic activities of the Estonian classification EMTAK (the national version o
 
 | Column | Type | Kind | Made from | Description |
 |---|---|---|---|---|
-| `activity_key` | varchar(32) | derived | `business_register.emtak_activities.emtak`, `business_register.emtak_activities.emtak_version` | Surrogate key, a hash of classification version and activity code. |
+| `activity_key` | varchar(32) | derived | `business_register.emtak_activities.emtak`, `business_register.emtak_activities.emtak_version`; also the value of `MD5(CAST(COALESCE(CAST('unknown' AS TEXT), '_dbt_utils_surro…` | Surrogate key, a hash of classification version and activity code. |
 | `classification_version` | varchar(20) | renamed | `business_register.emtak_activities.emtak_version`; also the constant `'N/A'` | Classification version the code belongs to. |
 | `activity_code` | varchar(10) | renamed | `business_register.emtak_activities.emtak`; also the constant `'N/A'` | Activity code as published, two to five digits. |
 | `activity_name_et` | varchar(500) | renamed | `business_register.emtak_activities.emtak_tekstina`; also the constant `'Unknown activity'` | Name of the activity in Estonian, as published. |
@@ -67,7 +67,7 @@ Destinations of sales revenue as stated in annual reports. One row per destinati
 
 | Column | Type | Kind | Made from | Description |
 |---|---|---|---|---|
-| `destination_key` | varchar(32) | derived | `seed_sales_destinations.destination_code` | Surrogate key, a hash of the destination code. |
+| `destination_key` | varchar(32) | derived | `seed_sales_destinations.destination_code`; also the value of `MD5(CAST(COALESCE(CAST('unknown' AS TEXT), '_dbt_utils_surro…` | Surrogate key, a hash of the destination code. |
 | `destination_code` | varchar(20) | copied | `seed_sales_destinations.destination_code`; also the constant `'N/A'` | ISO 3166-1 alpha-2 country code, or EU-OTHER / NON-EU-OTHER for a remainder group. |
 | `destination_name` | varchar(200) | copied | `seed_sales_destinations.destination_name`; also the constant `'Unknown destination'` | English name of the destination. |
 | `destination_group` | varchar(50) | copied | `seed_sales_destinations.destination_group`; also the constant `'Unknown'` | Domestic, European Union or Outside the European Union (membership as of 2026). |
@@ -108,7 +108,7 @@ Sales revenue of annual reports by economic activity. Grain: one row per annual 
 | `revenue_by_activity_key` | varchar(32) | derived | `business_register.report_revenue_by_activity.emtak`, `business_register.report_revenue_by_activity.emtak_version`, `business_register.report_revenue_by_activity.report_id` | Surrogate primary key, a hash of report, classification version and activity code. |
 | `report_id` | bigint | derived | `business_register.report_revenue_by_activity.report_id` | Identifier of the annual report (degenerate dimension). |
 | `company_key` | varchar(32) | derived | `business_register.company_states.ariregistri_kood`, `business_register.company_states.as_of_date` | Company version valid on the last day of the fiscal period. |
-| `activity_key` | varchar(32) | derived | `business_register.emtak_activities.emtak`, `business_register.report_revenue_by_activity.emtak`, `business_register.report_revenue_by_activity.emtak_version` | Economic activity the revenue is allocated to. |
+| `activity_key` | varchar(32) | derived | `business_register.emtak_activities.emtak`, `business_register.emtak_activities.emtak_version` | Economic activity the revenue is allocated to. |
 | `period_end_date_key` | integer | derived | `business_register.annual_reports.period_end` | Last day of the fiscal period. |
 | `activity_role` | varchar(20) | derived | `business_register.report_revenue_by_activity.pohitegevusala` | Main activity or Secondary activity of the report. |
 | `revenue_eur` | bigint | derived | `business_register.report_revenue_by_activity.jaotatud_myygitulu` | Sales revenue allocated to the activity, in whole euros. Can be negative. |

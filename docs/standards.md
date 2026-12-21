@@ -100,7 +100,8 @@ shows up in code review.
 - singular tests for business rules in `tests/singular/`; a test whose name
   starts with `warn_` has severity `warn` and reports a known data quality
   problem without failing the build
-- one unit test for the point-in-time join in `int_annual_reports`
+- unit tests for the point-in-time join in `int_annual_reports`, the merging of
+  company versions, and the unknown member in the two revenue models
 
 ## Left to review
 
