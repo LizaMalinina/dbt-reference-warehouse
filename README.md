@@ -218,7 +218,7 @@ is in `scripts/odcs/`). Everything in it is taken from the project:
 | In the contract | Taken from |
 |---|---|
 | tables, columns, types, descriptions, grain | the dbt model contracts and descriptions |
-| `primaryKey`, `required`, `unique` | `unique` and `not_null` tests |
+| `primaryKey`, `required`, `unique` | `meta.primary_key` of the model, `unique` and `not_null` tests |
 | `quality` rules | `not_null`, `unique` and `accepted_values` tests with severity error |
 | `relationships` | `relationships` tests between marts |
 | `transformSourceObjects`, `transformDescription`, and the custom properties `lineageKind`, `sourceColumns`, `constantValues` | the column lineage |
@@ -279,7 +279,9 @@ The full list is in [docs/standards.md](docs/standards.md). In short:
 | Every fact states its grain | `scripts/check_standards.py` (D03) |
 | Marts have enforced contracts and are tables | `scripts/check_standards.py` (C01, M01), dbt at build time |
 | Dependencies point one way; nothing reads a mart | `scripts/check_standards.py` (L04) |
-| `unique` + `not_null` on primary keys, `relationships` on fact foreign keys, all at severity error | `scripts/check_standards.py` (K01, K02), dbt-project-evaluator |
+| Every mart declares its primary key; `unique` + `not_null` on it, `not_null` + `relationships` on foreign keys, all at severity error | `scripts/check_standards.py` (K01, K02), dbt-project-evaluator |
+| Code and status columns are bound to a list of values by a test | `scripts/check_standards.py` (V01) |
+| Only tests named `warn_` may warn | `scripts/check_standards.py` (N05) |
 | SQL style, including no `::` casts | sqlfluff (`.sqlfluff`) |
 | Every mart column traces to source columns; the data dictionary is current | `scripts/column_lineage.py --check` |
 | The ODCS contract is valid against the standard's schema and current | `scripts/odcs_contract.py --check` |
@@ -288,9 +290,9 @@ The full list is in [docs/standards.md](docs/standards.md). In short:
 Where they run:
 
 - **Locally:** `python run.py check`, or automatically with `pre-commit install`.
-- **On every pull request:** `.github/workflows/ci.yml` runs `python run.py check`,
-  `python run.py build` and `python run.py docs` on Ubuntu; any breach fails
-  the job.
+- **On every pull request:** `.github/workflows/ci.yml` runs the pre-commit
+  hooks on all files, then `python run.py check`, `python run.py build` and
+  `python run.py docs` on Ubuntu; any breach fails the job.
 
 [docs/standards-breach-demo.md](docs/standards-breach-demo.md) shows a breach
 (branch `demo/standards-breach`) and the failure output it produces.

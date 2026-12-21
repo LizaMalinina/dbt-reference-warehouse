@@ -9,6 +9,8 @@
                            data dictionary (docs/data-dictionary.md) and the
                            ODCS data contract (contracts/)
     python run.py docs     generate the dbt documentation site
+    python run.py deps     install the dbt packages if they are not installed
+                           yet (used by the pre-commit hooks)
 
 Each command exits non-zero on the first failure, so it can be used in CI.
 """
@@ -44,6 +46,13 @@ def dbt(*args: str) -> None:
     result = dbtRunner().invoke([*args, "--project-dir", str(ROOT), "--profiles-dir", str(ROOT)])
     if not result.success:
         sys.exit(f"FAILED: dbt {' '.join(args)}")
+
+
+def ensure_packages() -> None:
+    """Install the dbt packages on a fresh clone. dbt cannot parse the project without them."""
+    packages = ROOT / "dbt_packages"
+    if not packages.is_dir() or not any(packages.iterdir()):
+        dbt("deps")
 
 
 def load(table_name: str, path: Path) -> None:
@@ -99,8 +108,7 @@ def check() -> None:
     python = sys.executable
     dbt_cli = [python, "-c", "from dbt.cli.main import cli; cli()"]
     location = ["--project-dir", str(ROOT), "--profiles-dir", str(ROOT)]
-    if not (ROOT / "dbt_packages").exists():
-        dbt("deps")
+    ensure_packages()
     results = {
         "sqlfluff lint": run_step(
             "SQL lint (sqlfluff)",
@@ -155,10 +163,10 @@ def docs() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
-    parser.add_argument("command", choices=["build", "check", "lineage", "docs"])
+    parser.add_argument("command", choices=["build", "check", "lineage", "docs", "deps"])
     command = parser.parse_args().command
     os.chdir(ROOT)  # relative paths in the profile and the loader resolve from the repository
-    {"build": build, "check": check, "lineage": lineage, "docs": docs}[command]()
+    {"build": build, "check": check, "lineage": lineage, "docs": docs, "deps": ensure_packages}[command]()
 
 
 if __name__ == "__main__":

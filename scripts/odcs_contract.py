@@ -5,7 +5,7 @@ version 3.2.0 (https://github.com/bitol-io/open-data-contract-standard). The
 contract is built only from what the dbt project already states:
 
   schema, types, descriptions   model contracts and column descriptions
-  keys and required columns     unique / not_null tests on the first column, not_null tests
+  keys and required columns     meta.primary_key with unique / not_null tests on that column, not_null tests
   quality rules                 not_null, unique and accepted_values tests with severity error
   relationships                 relationships tests between marts
   lineage per column            scripts/column_lineage.py: source objects, kind, source columns, constants
@@ -28,6 +28,7 @@ from pathlib import Path
 import yaml
 from jsonschema import Draft201909Validator
 
+from check_standards import declared_primary_key
 from column_lineage import MANIFEST, ROOT, Project, short
 
 ODCS_VERSION = "v3.2.0"
@@ -93,14 +94,15 @@ def schema_object(project: Project, uid: str, tests: dict, mart_names: set[str])
     grain = GRAIN.search(description)
     if grain:
         entry["dataGranularityDescription"] = grain.group(1).strip()
+    primary_key = declared_primary_key(node)
     entry["properties"] = [
-        schema_property(project, uid, column, tests.get((uid, column), []), is_first=position == 0, mart_names=mart_names)
-        for position, column in enumerate(project.columns.get(uid, []))
+        schema_property(project, uid, column, tests.get((uid, column), []), is_key=column == primary_key, mart_names=mart_names)
+        for column in project.columns.get(uid, [])
     ]
     return entry
 
 
-def schema_property(project: Project, uid: str, column: str, tests: list[dict], is_first: bool, mart_names: set[str]) -> dict:
+def schema_property(project: Project, uid: str, column: str, tests: list[dict], is_key: bool, mart_names: set[str]) -> dict:
     declared = project.nodes[uid].get("columns", {}).get(column, {})
     tested = {t["name"] for t in tests}
     item: dict = {"name": column}
@@ -110,7 +112,7 @@ def schema_property(project: Project, uid: str, column: str, tests: list[dict], 
         item["physicalType"] = declared["data_type"]
     if one_line(declared.get("description")):
         item["description"] = one_line(declared.get("description"))
-    if is_first and {"unique", "not_null"} <= tested:  # the project's convention: the key is the first column
+    if is_key and {"unique", "not_null"} <= tested:  # the model names this column as its key, and the tests prove it
         item["primaryKey"] = True
         item["primaryKeyPosition"] = 1
     if "not_null" in tested:

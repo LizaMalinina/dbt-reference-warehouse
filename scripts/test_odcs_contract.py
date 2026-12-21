@@ -47,10 +47,11 @@ def test_lineage_in_the_contract_is_what_the_lineage_script_established(manifest
 
 
 def test_keys_rules_and_relationships_come_from_tests_with_severity_error(manifest):
+    manifest["nodes"][FCT]["meta"] = {"primary_key": "order_id"}
     add_test(manifest, "unique", "order_id")
     add_test(manifest, "not_null", "order_id")
     add_test(manifest, "not_null", "gross", severity="warn")  # a warning is not a promise
-    add_test(manifest, "unique", "country")  # unique but not the first column: not a key
+    add_test(manifest, "unique", "country")  # unique but not the declared key
     add_test(manifest, "accepted_values", "country", values=["Estonia", "Unknown"])
     add_test(manifest, "relationships", "country", to="ref('fct_orders')", field="order_id")
     add_test(manifest, "relationships", "gross", to="ref('int_orders')", field="gross")  # not a table of this contract
@@ -96,3 +97,16 @@ def test_the_same_manifest_always_gives_the_same_file(manifest):
     import copy
 
     assert render(contract_of(copy.deepcopy(manifest))) == render(contract_of(copy.deepcopy(manifest)))
+
+
+def test_a_primary_key_is_stated_only_when_it_is_declared_and_tested(manifest):
+    add_test(manifest, "unique", "order_id")
+    add_test(manifest, "not_null", "order_id")
+    assert "primaryKey" not in columns_of(contract_of(manifest))["order_id"]  # tested, but the model does not name its key
+    manifest["nodes"][FCT]["meta"] = {"primary_key": "country"}
+    cols = columns_of(contract_of(manifest))
+    assert "primaryKey" not in cols["order_id"] and "primaryKey" not in cols["country"]  # named, but not tested
+    add_test(manifest, "unique", "country")
+    add_test(manifest, "not_null", "country")
+    cols = columns_of(contract_of(manifest))
+    assert cols["country"]["primaryKey"] is True and "primaryKey" not in cols["order_id"]  # not the first column
