@@ -186,16 +186,20 @@ fct_annual_reports.days_to_submit: derived
   source column  business_register.annual_reports.esitatud_kpv
   source column  business_register.annual_reports.period_end
 
-python scripts/column_lineage.py --impact business_register.annual_reports.esitatud_kpv
-6 column(s) are computed from business_register.annual_reports.esitatud_kpv:
-  fct_annual_reports.days_to_submit
-  fct_annual_reports.submitted_date_key
-  ...
-Columns that use it only to join or filter rows are not lineage and are not listed.
+python scripts/column_lineage.py --impact business_register.annual_reports.registrikood
+2 column(s) are computed from business_register.annual_reports.registrikood:
+  int_annual_reports.registry_code
+  stg_business_register__annual_reports.registry_code
+1 model(s) use it to join, filter, group or order their rows (this is not lineage):
+  int_annual_reports: join on stg_business_register__annual_reports.registry_code
 ```
 
-`--impact` also lists, separately, columns of models that could not be traced
-and may depend on the column.
+`--impact` answers two different questions and keeps them apart. Which columns
+are computed from this one is lineage. Which models use it to decide their
+rows (a join key, a filter, a group by) is not lineage, but dropping or
+changing the column breaks those models all the same; the column is followed
+through renames first, so a join on a renamed copy counts. Columns of models
+that could not be traced are listed separately as possibly affected.
 
 The lineage is written in three forms:
 
