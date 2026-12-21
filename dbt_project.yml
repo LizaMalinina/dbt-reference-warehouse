@@ -2,7 +2,7 @@ name: reference_warehouse
 version: "1.0.0"
 config-version: 2
 profile: reference_warehouse
-require-dbt-version: [">=1.9.0", "<2.0.0"]
+require-dbt-version: [">=1.12.0", "<2.0.0"]
 
 model-paths: ["models"]
 seed-paths: ["seeds"]
@@ -16,9 +16,12 @@ flags:
   duckdb_float_as_double: true
 
 vars:
-  # First day of dim_date. It ends two years after the current year; set
-  # date_spine_end (exclusive, yyyy-mm-dd) to fix the end instead.
+  # First day of dim_date and the day after its last day. The range is fixed
+  # so that the same data always gives the same tables; the relationship
+  # tests on the date keys fail when a date falls outside it, and the end is
+  # then moved.
   date_spine_start: "2018-01-01"
+  date_spine_end: "2028-01-01"
   # A Type 2 version that is the first one seen for a company is treated as
   # valid from this date, so that earlier facts still find a version.
   open_start_date: "1900-01-01"
@@ -39,12 +42,6 @@ models:
         enforced: true
   dbt_project_evaluator:
     +schema: project_evaluator
-    marts:
-      tests:
-        # The sources are static open data files with no load timestamp, so a
-        # freshness check has nothing to measure. See docs/standards.md.
-        fct_sources_without_freshness:
-          +enabled: false
 
 seeds:
   reference_warehouse:

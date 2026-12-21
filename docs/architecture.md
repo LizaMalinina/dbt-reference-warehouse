@@ -9,9 +9,9 @@ without touching the models.
 
 | Medallion layer | Here | What it holds | Rule |
 |---|---|---|---|
-| Bronze | schema `raw`, loaded from `data/raw` | data as delivered: text columns, the publisher's column names | never transformed; `company_states` is replaced on every delivery |
+| Bronze | schema `raw`, loaded from `data/raw` | data as delivered: text columns, the publisher's column names | never transformed; `company_states` keeps every delivery, appended with load time and file name, the other tables are replaced |
 | Silver | `snapshots`, `staging`, `intermediate` | history kept by the snapshot; typed and renamed columns; business rules, point-in-time joins and de-duplication | staging does not join or filter; all logic is in intermediate |
-| Gold | `marts` | the star schema: facts and conformed dimensions with enforced contracts | no logic beyond selecting columns; every key tested |
+| Gold | `marts` | the star schema: facts and conformed dimensions with enforced contracts | business rules stay in intermediate; a mart selects columns, and may derive calendar attributes (`dim_date`), take the distinct combinations of a junk dimension (`dim_report_profile`) or filter an incremental load (`fct_annual_reports`); every key tested |
 
 The medallion names are not used in folder or schema names, because the dbt
 layer names (staging, intermediate, marts) say more about what a model may do,
@@ -32,6 +32,10 @@ specific sits in an adapter that can be swapped.
 | What consumers may rely on | model contracts in `models/marts/_marts__models.yml` | DuckDB tables in schema `marts` | the same contracts on another engine |
 | Orchestration | the order: land, snapshot, build | `run.py` | a scheduler running the same three steps |
 
+The same ports are what column lineage walks: it starts at the mart contracts,
+follows the compiled SQL of the core, and stops at the source definitions and
+seeds (`scripts/column_lineage.py`).
+
 What keeps the core clean, and which tool enforces it:
 
 - No model outside staging reads a source (custom check L01, dbt-project-evaluator).
@@ -48,12 +52,7 @@ Known leaks, stated rather than hidden:
 - `.sqlfluff` lints with the DuckDB dialect.
 - `run.py` only knows the DuckDB landing adapter.
 - The contract type of `is_current` is chosen by `target.type` inside the YAML,
-  and one unit test expects a literal MD5 value.
-- Bronze keeps no history: `raw.company_states` is replaced per delivery and
-  carries no load timestamp or file name, so the snapshot in silver is the only
-  history. A production landing zone would append deliveries with load
-  metadata and give the snapshot a view of the latest one.
-- Dimension logic sits in two layers: `dim_company` passes through an
-  intermediate model that owns its key and unknown member, while
-  `dim_activity` and `dim_destination` derive theirs in marts, and the key
-  formula is repeated in the intermediate models that feed the facts.
+  and three unit tests expect a literal MD5 value.
+- The loader is a dbt macro for DuckDB that stands in for platform tooling.
+  It is outside the dbt DAG, so nothing in the project depends on how the
+  landing zone is filled, but it is also not tested like a model.

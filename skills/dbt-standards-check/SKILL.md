@@ -35,6 +35,7 @@ manifest gives the same result, so it can gate a pull request.
 | N02 | name prefix matches the layer: `stg_`, `int_`, `dim_` / `fct_` | rename the model |
 | N03 | staging models are named `stg_<source>__<entity>` | rename |
 | N04 | mart column names are snake_case | alias the column |
+| N05 | a test has severity warn if and only if its name starts with `warn_` | rename the test (`name:` on a generic test) or make it fail the build |
 | L01 | only staging models select from a source or snapshot | add a staging model and `ref()` it |
 | L02 | a staging model reads exactly one source table or snapshot and nothing else | move the join to an intermediate model |
 | L03 | facts are built from intermediate models, not directly from staging | add an intermediate model |
@@ -44,8 +45,9 @@ manifest gives the same result, so it can gate a pull request.
 | D02 | every mart column has a description and a data type | fill in the YAML |
 | D03 | every fact description states its grain as `Grain: one row per ...` | state it |
 | C01 | every mart enforces a contract | `contract: {enforced: true}` |
-| K01 | the first column of a mart is its primary key with `unique` and `not_null` tests at severity error | add the tests |
-| K02 | every other `*_key` column of a fact has `not_null` and `relationships` tests at severity error | add the tests |
+| K01 | every mart names its primary key in `meta.primary_key`, and that column has `unique` and `not_null` tests at severity error | declare the key, add the tests |
+| K02 | every foreign key of a mart (named `*_key`, named like another mart's primary key, or carrying a `relationships` test) has `not_null` and `relationships` tests at severity error | add the tests |
+| V01 | every mart column named `*_code` or `*_status` has an `accepted_values` or `relationships` test at severity error, or a `unique` test if it is itself the list | add the test |
 
 ## Adding it to a project
 
@@ -58,6 +60,8 @@ manifest gives the same result, so it can gate a pull request.
 
 - Rules are structural. They cannot tell whether a description is useful or a
   grain statement is true.
-- K01 assumes the first declared column is the primary key.
+- K01 checks that a primary key is declared and tested, not that it is the
+  right column. K02 and V01 find columns by name or by an existing test, so a
+  foreign key or a code column with an unusual name is not seen.
 - When changing a rule, run `scripts/test_check_standards.py`: it breaks a
   compliant manifest one rule at a time and expects exactly that rule to fire.

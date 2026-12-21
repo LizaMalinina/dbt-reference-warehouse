@@ -13,5 +13,13 @@ data_tests:
     description: A report points to the same company version in all three facts.
   - name: assert_revenue_by_destination_reconciles_to_source
     description: Revenue per report is equal in the staged source and in fct_revenue_by_destination.
+  - name: assert_annual_report_fact_agrees_with_the_reports
+    description: Every row of fct_annual_reports carries the keys and measures int_annual_reports has for that report today.
+  - name: assert_snapshot_holds_the_latest_delivery
+    description: The current version of every company in the snapshot is the state the latest landed delivery gives it.
+  - name: warn_reports_point_to_the_unknown_company
+    description: Warns when an annual report points to the unknown company because no company version covers its period end.
+  - name: warn_revenue_points_to_the_unknown_activity
+    description: Warns when a revenue line points to the unknown activity because its code is missing from the classification.
   - name: warn_destination_revenue_differs_from_activity_revenue
     description: Warns when a report's revenue by destination and by activity differ by more than one euro.

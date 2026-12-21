@@ -33,6 +33,12 @@ MATERIALISATIONS = {
     "marts": {"table", "incremental"},
 }
 SNAKE_CASE = re.compile(r"^[a-z][a-z0-9_]*$")
+# Columns that hold a code or a status draw their values from a list (V01).
+LISTED_VALUE_SUFFIXES = ("_code", "_status")
+# Tests that bind a column to a list of values. A column that is unique, alone
+# or in combination, is itself the list.
+VALUE_TESTS = {"accepted_values", "relationships", "unique", "unique_combination_of_columns"}
+WARN_PREFIX = "warn_"
 
 
 def layer_of(node: dict) -> str | None:
@@ -41,28 +47,115 @@ def layer_of(node: dict) -> str | None:
     return parts[1] if len(parts) > 2 and parts[0] == "models" else None
 
 
-def tests_by_column(manifest: dict, project: str) -> dict[tuple[str, str], set[str]]:
+def severity_of(node: dict) -> str:
+    return str((node.get("config") or {}).get("severity", "error")).lower()
+
+
+FILTERABLE_TESTS = {"accepted_values", "relationships"}  # may leave rows out with `where`, for example the unknown member
+
+
+def fails_the_build(node: dict, every_row: bool = True) -> bool:
+    """Does one failing row of this test fail the build?
+
+    Only then does the test protect anything. Severity warn does not, and
+    neither does a test whose threshold was raised (error_if) or that stops
+    counting early (limit). With every_row, a test that looks at some of the
+    rows only (where) does not count either.
+    """
+    config = node.get("config") or {}
+    threshold = str(config.get("error_if") or "!= 0").replace(" ", "")
+    if severity_of(node) != "error" or threshold not in ("!=0", ">0") or config.get("limit") is not None:
+        return False
+    return not (every_row and config.get("where"))
+
+
+def project_tests(manifest: dict, project: str) -> list[dict]:
+    """The data tests of the project itself, in a fixed order."""
+    return sorted(
+        (
+            node
+            for node in manifest["nodes"].values()
+            if node["resource_type"] == "test" and node["package_name"] == project
+        ),
+        key=lambda node: node["unique_id"],
+    )
+
+
+def tests_by_column(manifest: dict, project: str, errors_only: bool = True) -> dict[tuple[str, str], set[str]]:
     """Map (model unique_id, column) to the names of generic tests on it.
 
-    Only tests that fail the build count: a key test with severity warn
-    protects nothing.
+    By default only tests that fail the build count (see fails_the_build): a
+    test with severity warn or a raised threshold protects nothing. A key test
+    (unique, not_null) must look at every row; a value test may leave rows out
+    with `where`, because the unknown member of a dimension is not in the
+    list it is checked against. A model-level unique_combination_of_columns
+    test counts for each column it names.
     """
     found: dict[tuple[str, str], set[str]] = {}
-    for node in manifest["nodes"].values():
-        if node["resource_type"] != "test" or node["package_name"] != project:
-            continue
-        if str((node.get("config") or {}).get("severity", "error")).lower() != "error":
-            continue
+    for node in project_tests(manifest, project):
         metadata = node.get("test_metadata") or {}
-        column = node.get("column_name")
         attached = node.get("attached_node")
-        if metadata and column and attached:
+        if not metadata or not attached:
+            continue
+        if errors_only and not fails_the_build(node, every_row=metadata["name"] not in FILTERABLE_TESTS):
+            continue
+        columns = [node["column_name"]] if node.get("column_name") else []
+        if metadata["name"] == "unique_combination_of_columns":
+            columns = list((metadata.get("kwargs") or {}).get("combination_of_columns") or [])
+        for column in columns:
             found.setdefault((attached, column), set()).add(metadata["name"])
     return found
 
 
-def check_model(node: dict, manifest: dict, column_tests: dict) -> list[str]:
-    """Return the breaches of one model."""
+def declared_primary_key(node: dict) -> str | None:
+    """The column a model names as its primary key in meta.primary_key, if it names one."""
+    meta = {**((node.get("config") or {}).get("meta") or {}), **(node.get("meta") or {})}
+    key = meta.get("primary_key")
+    return key if isinstance(key, str) and key.strip() else None
+
+
+def mart_primary_keys(manifest: dict, project: str) -> dict[str, list[str]]:
+    """Map each declared primary key column to the marts that declare it."""
+    found: dict[str, list[str]] = {}
+    for node in manifest["nodes"].values():
+        if node["resource_type"] == "model" and node["package_name"] == project and layer_of(node) == "marts":
+            key = declared_primary_key(node)
+            if key:
+                found.setdefault(key, []).append(node["name"])
+    return found
+
+
+def check_tests(manifest: dict, project: str) -> list[str]:
+    """Return the breaches of the project's data tests."""
+    breaches: list[str] = []
+    for node in project_tests(manifest, project):
+        # N05: a test warns if and only if its name says so.
+        warns = severity_of(node) == "warn"
+        named = node["name"].startswith(WARN_PREFIX)
+        if warns and not named:
+            breaches.append(
+                f"N05 {node['name']}: a test with severity warn must be named {WARN_PREFIX}*; "
+                "every other test fails the build"
+            )
+        if named and not warns:
+            breaches.append(f"N05 {node['name']}: a test named {WARN_PREFIX}* must have severity warn")
+    return breaches
+
+
+def check_model(
+    node: dict,
+    manifest: dict,
+    column_tests: dict,
+    any_severity_tests: dict | None = None,
+    primary_keys: dict | None = None,
+) -> list[str]:
+    """Return the breaches of one model.
+
+    column_tests holds the tests with severity error, any_severity_tests all
+    of them, primary_keys the declared primary keys of all marts.
+    """
+    any_severity_tests = column_tests if any_severity_tests is None else any_severity_tests
+    primary_keys = primary_keys or {}
     breaches: list[str] = []
     name, uid, layer = node["name"], node["unique_id"], layer_of(node)
     parents = node["depends_on"]["nodes"]
@@ -154,27 +247,45 @@ def check_model(node: dict, manifest: dict, column_tests: dict) -> list[str]:
     if name.startswith("fct_") and not GRAIN.search(node.get("description") or ""):
         breaches.append(f"D03 {name}: fact description must state the grain as 'Grain: one row per ...'")
 
-    # K01: the first declared column is the primary key, tested unique and not_null.
+    # K01: the mart names its primary key, and that column is tested unique and not_null.
     columns = list(node["columns"])
-    if not columns:
-        breaches.append(f"K01 {name}: no columns declared, so no primary key is tested")
-        return breaches
-    primary_key = columns[0]
-    missing = {"unique", "not_null"} - column_tests.get((uid, primary_key), set())
-    if missing:
-        breaches.append(f"K01 {name}.{primary_key}: primary key needs tests {sorted(missing)}")
+    primary_key = declared_primary_key(node)
+    if primary_key is None:
+        breaches.append(f"K01 {name}: marts must name their primary key column in meta.primary_key")
+    elif primary_key not in columns:
+        breaches.append(f"K01 {name}: meta.primary_key names {primary_key}, which is not a declared column")
+    else:
+        missing = {"unique", "not_null"} - column_tests.get((uid, primary_key), set())
+        if missing:
+            breaches.append(f"K01 {name}.{primary_key}: primary key needs tests {sorted(missing)}")
 
-    # K02: in a fact, every other *_key column is a foreign key with not_null
-    # and relationships tests.
-    if name.startswith("fct_"):
-        for column_name in columns[1:]:
-            if not column_name.endswith("_key"):
-                continue
-            missing = {"not_null", "relationships"} - column_tests.get((uid, column_name), set())
+    for column_name in columns:
+        if column_name == primary_key:
+            continue
+        error_tests = column_tests.get((uid, column_name), set())
+
+        # K02: a column is a foreign key when its name ends in _key, when it is
+        # named like the primary key of another mart, or when it carries a
+        # relationships test of any severity. A foreign key has not_null and
+        # relationships tests. Not applied while K01 leaves the mart's own key
+        # unknown: that key would be reported as a foreign key.
+        referenced = [mart for mart in primary_keys.get(column_name, []) if mart != name]
+        if primary_key in columns and (
+            column_name.endswith("_key")
+            or referenced
+            or "relationships" in any_severity_tests.get((uid, column_name), set())
+        ):
+            missing = {"not_null", "relationships"} - error_tests
             if missing:
-                breaches.append(
-                    f"K02 {name}.{column_name}: foreign key needs tests {sorted(missing)}"
-                )
+                why = f" (primary key of {', '.join(sorted(referenced))})" if referenced else ""
+                breaches.append(f"K02 {name}.{column_name}: foreign key{why} needs tests {sorted(missing)}")
+
+        # V01: a code or status column is bound to a list of values by a test.
+        if column_name.endswith(LISTED_VALUE_SUFFIXES) and not error_tests & VALUE_TESTS:
+            breaches.append(
+                f"V01 {name}.{column_name}: code and status columns need an accepted_values or "
+                "relationships test, or a unique test if the column is itself the list"
+            )
 
     return breaches
 
@@ -183,6 +294,8 @@ def check(manifest: dict) -> tuple[int, list[str]]:
     """Return (number of models checked, breaches)."""
     project = manifest["metadata"]["project_name"]
     column_tests = tests_by_column(manifest, project)
+    any_severity_tests = tests_by_column(manifest, project, errors_only=False)
+    primary_keys = mart_primary_keys(manifest, project)
     models = sorted(
         (
             node
@@ -193,7 +306,8 @@ def check(manifest: dict) -> tuple[int, list[str]]:
     )
     breaches: list[str] = []
     for node in models:
-        breaches.extend(check_model(node, manifest, column_tests))
+        breaches.extend(check_model(node, manifest, column_tests, any_severity_tests, primary_keys))
+    breaches.extend(check_tests(manifest, project))
     return len(models), breaches
 
 

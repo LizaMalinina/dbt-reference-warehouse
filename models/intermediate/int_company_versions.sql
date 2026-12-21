@@ -1,6 +1,7 @@
 {#
     Turns the snapshot's versions into dimension rows: English labels,
-    closed validity intervals and a surrogate key per version.
+    validity intervals without gaps (from inclusive, to exclusive) and a
+    surrogate key per version.
 #}
 
 with
